@@ -6,7 +6,18 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/SampleScene.unity
+    path: Assets/00_Scenes/MainMenu.unity
+    guid: e42d887dc89f8454ca6b2f3f9e8fb3ff
+  - enabled: 1
+    path: Assets/00_Scenes/BiomeNature.unity
+    guid: f709e7b3b6d5d50408a45db1ebe11b8d
+  - enabled: 1
+    path: Assets/00_Scenes/SampleScene.unity
     guid: 99c9720ab356a0642a771bea13969a05
+  - enabled: 1
+    path: Assets/00_Scenes/Skyfall_Mapa_MVP.unity
+    guid: 8bad8af3e7b74224ea37906ec69dad36
   m_configObjects:
+    com.unity.addressableassets: {fileID: 11400000, guid: 067ff2cdd20344d46827b5ac4d1205a9, type: 2}
+    com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

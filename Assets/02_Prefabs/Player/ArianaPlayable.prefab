@@ -1,0 +1,432 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &261746965835452363
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3673115351667251008}
+  - component: {fileID: 526874318783304851}
+  - component: {fileID: 4209208644505083887}
+  - component: {fileID: 47148482687607680}
+  m_Layer: 2
+  m_Name: ArianaPlayable
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3673115351667251008
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 261746965835452363}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 3213811857220431925}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &526874318783304851
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 261746965835452363}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0599a185e96308d468e5924617e680a0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Skyfall.Player.Input.PlayerInputReader
+--- !u!143 &4209208644505083887
+CharacterController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 261746965835452363}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Height: 1.0904913
+  m_Radius: 0.2113025
+  m_SlopeLimit: 50
+  m_StepOffset: 0.19628844
+  m_SkinWidth: 0.0169042
+  m_MinMoveDistance: 0
+  m_Center: {x: 0.0048290193, y: 0.54524565, z: 0.04544776}
+--- !u!114 &47148482687607680
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 261746965835452363}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ec3b9a1f220a484b9e114b4309cf0cf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Skyfall.Player.Movement.PlayerMotor
+  profile: {fileID: 11400000, guid: 3dcd7082788b8964cbde9e2dc176cc29, type: 2}
+  cameraReference: {fileID: 0}
+  inputSourceComponent: {fileID: 526874318783304851}
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  groundProbeDistance: 0.10565125
+  groundSnapDistance: 0.3271474
+  maxGroundSlope: 55
+--- !u!1001 &3103958322902112222
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 3673115351667251008}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.03188292
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8609747535177840976, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      propertyPath: m_Layer
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: -8033666670636995568, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      propertyPath: m_Layer
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: -7854272086719708221, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      propertyPath: m_Layer
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: -7476739691867380725, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      propertyPath: m_Layer
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: -7254549405800851091, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      propertyPath: m_Layer
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: -6983842772519043631, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      propertyPath: m_Layer
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: -4671882173512180760, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      propertyPath: m_Layer
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: -3373140713430298358, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      propertyPath: m_Layer
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: -2445395806989093886, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      propertyPath: m_Layer
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: -2259287495155308279, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      propertyPath: m_Layer
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: -1998113297083049874, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      propertyPath: m_Layer
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: -1989442847370249914, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      propertyPath: m_Layer
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: -717141282979434863, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      propertyPath: m_Layer
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 181499816268834199, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      propertyPath: m_Layer
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 372533047796359314, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      propertyPath: m_Layer
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 448631703282261714, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      propertyPath: m_Layer
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 848901981536130019, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      propertyPath: m_Layer
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      propertyPath: m_Name
+      value: Visuals
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      propertyPath: m_Layer
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 1052498496534907692, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      propertyPath: m_Layer
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 1567808023819082173, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      propertyPath: m_Layer
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 2180948362407906184, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      propertyPath: m_Layer
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 2400388694563871942, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      propertyPath: m_Layer
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 3464195938869201353, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      propertyPath: m_Layer
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 3739143255037481416, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      propertyPath: m_Layer
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 3798719653998912158, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      propertyPath: m_Layer
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 4055082575217798488, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      propertyPath: m_Layer
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 4577293724891878100, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      propertyPath: m_Layer
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 4635376643769343025, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      propertyPath: m_Layer
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 4806188073191816408, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      propertyPath: m_Layer
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 5204220644725912348, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      propertyPath: m_Layer
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 5873815103803523245, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      propertyPath: m_Layer
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 5927122732478058883, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      propertyPath: m_Layer
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 6054659630938095513, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      propertyPath: m_Layer
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 6699071245637309926, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      propertyPath: m_Layer
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 8152073782079350426, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      propertyPath: m_Layer
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 8434384152710429782, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      propertyPath: m_Layer
+      value: 2
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4231579075441190112}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1003835119097453873}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 559101424613389609}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7134808539794260791}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 8142055931060883214}
+  m_SourcePrefab: {fileID: 100100000, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+--- !u!1 &2869374019470076559 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+  m_PrefabInstance: {fileID: 3103958322902112222}
+  m_PrefabAsset: {fileID: 0}
+--- !u!95 &4231579075441190112
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2869374019470076559}
+  m_Enabled: 1
+  m_Avatar: {fileID: 9000000, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+  m_Controller: {fileID: 9100000, guid: a454fb8e2b54bdc408d0c01a5c2bfe0e, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &1003835119097453873
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2869374019470076559}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6fa4239e375febc4cacdf03b48af9c5a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Skyfall.Player.Animation.PlayerAnimationDriver
+  motor: {fileID: 47148482687607680}
+  walkNaturalSpeed: 1.53
+  runNaturalSpeed: 5.54
+--- !u!114 &559101424613389609
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2869374019470076559}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 99e7bc30080f79f46967c6d12497a703, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Skyfall.Player.Animation.PlayerFootIK
+  motor: {fileID: 47148482687607680}
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  maxStepHeight: 0.4
+  probeRadius: 0.05
+  plantThreshold: 0.06
+  plantFade: 0.12
+  smoothing: 14
+  maxHipDrop: 0.3
+  rotateFeetToSlope: 1
+  stanceWidth: 0.01
+  stanceResponse: 9
+  torsoLeveling: 0.7
+  maxRunLean: 8
+  headMotionDamping: 0.5
+  headMotionResponse: 2.5
+  hipsStabilization: 0.75
+--- !u!114 &7134808539794260791
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2869374019470076559}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5555e06b4fc117c4d826faa5942431c1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Skyfall.Player.Animation.PlayerArmIK
+  motor: {fileID: 47148482687607680}
+  handHalfWidth: 0.16
+  lateralCorrection: 0.75
+  smoothing: 10
+  guideElbows: 1
+  elbowWeight: 0.35
+  elbowBack: 0.15
+  runSwingDamping: 0.4
+  runSwingResponse: 2.5
+--- !u!114 &8142055931060883214
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2869374019470076559}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b7f1d6c4a2e3485f9c0d1e2f3a4b5c6d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Skyfall.Player.Animation.PlayerDeathAnimation
+  motor: {fileID: 47148482687607680}
+  visuals: {fileID: 3213811857220431925}
+  impactDuration: 0.12
+  collapseDuration: 0.42
+  fallDuration: 0.55
+  settleDuration: 0.35
+  fallAngle: 90
+  proneClearance: 0.12
+  kneeBuckle: 28
+  armReach: 78
+  impactBounce: 4
+--- !u!4 &3213811857220431925 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: fc05f7b752043cd4c822c6fe009f9384, type: 3}
+  m_PrefabInstance: {fileID: 3103958322902112222}
+  m_PrefabAsset: {fileID: 0}
