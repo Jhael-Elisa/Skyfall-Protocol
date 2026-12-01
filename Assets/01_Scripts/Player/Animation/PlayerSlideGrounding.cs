@@ -103,8 +103,7 @@ namespace Skyfall.Player.Animation
                 if (_bones == null || _bones.Length == 0) return;
             }
 
-            bool sliding = IsSliding();
-            _targetOffset = sliding ? ComputeOffset() : 0f;
+            _targetOffset = IsSliding ? ComputeOffset() : 0f;
 
             float dt = Time.deltaTime > 0f ? Time.deltaTime : 0.02f;
             // Al enderezarse la pose hay que recuperar altura antes de que los pies se hundan,
@@ -117,11 +116,15 @@ namespace Skyfall.Player.Animation
         }
 
         /// <summary>El estado actual es el slide o se está entrando en él.</summary>
-        private bool IsSliding()
+        public bool IsSliding
         {
-            if (_animator.GetCurrentAnimatorStateInfo(0).shortNameHash == SlideState) return true;
-            if (!_animator.IsInTransition(0)) return false;
-            return _animator.GetNextAnimatorStateInfo(0).shortNameHash == SlideState;
+            get
+            {
+                if (_animator == null) return false;
+                if (_animator.GetCurrentAnimatorStateInfo(0).shortNameHash == SlideState) return true;
+                if (!_animator.IsInTransition(0)) return false;
+                return _animator.GetNextAnimatorStateInfo(0).shortNameHash == SlideState;
+            }
         }
 
         /// <summary>

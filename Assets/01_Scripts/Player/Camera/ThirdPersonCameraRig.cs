@@ -1,3 +1,4 @@
+using Skyfall.Player.Animation;
 using Skyfall.Player.Input;
 using Skyfall.Player.Movement;
 using UnityEngine;
@@ -20,9 +21,20 @@ namespace Skyfall.Player.CameraRig
         [SerializeField, Min(0.01f)] private float collisionRecoveryTime = 0.14f;
         [SerializeField] private LayerMask collisionLayers = ~(1 << 2);
 
+        [Header("Primera persona")]
+        [Tooltip("Altura (m, en espacio de mundo) de la cámara por encima del hueso de la cabeza durante el slide.")]
+        [SerializeField] private float slideEyeAboveHead = 0.1f;
+        [Tooltip("Tiempo (s) que tarda la cámara en acompañar la altura de la cabeza al entrar o salir del slide.")]
+        [SerializeField, Min(0.01f)] private float slideEyeBlendTime = 0.12f;
+        [Tooltip("Suavizado (1/s) con el que la cámara sigue la altura de la cabeza durante el slide.")]
+        [SerializeField, Min(1f)] private float slideEyeFollowSpeed = 25f;
+
         private IPlayerInputSource _input;
         private PlayerMotor _motor;
         private CharacterController _capsule;
+        private Animator _animator;
+        private Transform _head;
+        private PlayerSlideGrounding _slideGrounding;
         private Renderer[] _renderers;
         private bool[] _previousVisibility;
         private bool _firstPerson;
@@ -33,6 +45,12 @@ namespace Skyfall.Player.CameraRig
         private Vector3 _focusVelocity;
         private Vector3 _smoothedFocus;
         private bool _hasFocus;
+        private float _slideEyeBlend;
+        private float _slideEyeBlendVelocity;
+        private float _slideEyeY;
+        private bool _slideEyeYReady;
+        private AnimatorCullingMode _previousCullingMode;
+        private bool _cullingOverridden;
         private readonly RaycastHit[] _collisionHits = new RaycastHit[16];
 
         public void Configure(Transform followTarget, MonoBehaviour inputSource)
@@ -52,6 +70,12 @@ namespace Skyfall.Player.CameraRig
             if (target == null) return;
             _motor = target.GetComponent<PlayerMotor>();
             _capsule = target.GetComponent<CharacterController>();
+            _animator = target.GetComponent<Animator>();
+            if (_animator == null) _animator = target.GetComponentInChildren<Animator>();
+            _slideGrounding = target.GetComponent<PlayerSlideGrounding>();
+            if (_slideGrounding == null) _slideGrounding = target.GetComponentInChildren<PlayerSlideGrounding>();
+            _head = null;
+            _slideEyeYReady = false;
             _renderers = target.GetComponentsInChildren<Renderer>(true);
             _previousVisibility = new bool[_renderers.Length];
         }
@@ -60,6 +84,28 @@ namespace Skyfall.Player.CameraRig
         {
             if (_firstPerson == enabled) return;
             _firstPerson = enabled;
+            _slideEyeBlend = 0f;
+            _slideEyeBlendVelocity = 0f;
+            _slideEyeYReady = false;
+
+            // Al ocultar los renderers en primera persona Unity culea el Animator y deja de
+            // actualizar los huesos: sin esto la cabeza no baja en el slide y el IK de suelo no se
+            // evalúa. Se fuerza el animado completo sólo mientras dura la vista en primera persona.
+            if (_animator != null)
+            {
+                if (enabled)
+                {
+                    _previousCullingMode = _animator.cullingMode;
+                    _animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                    _cullingOverridden = true;
+                }
+                else if (_cullingOverridden)
+                {
+                    _animator.cullingMode = _previousCullingMode;
+                    _cullingOverridden = false;
+                }
+            }
+
             if (_motor != null) _motor.FaceViewDirection = enabled;
             for (int i = 0; i < _renderers.Length; i++)
             {
@@ -120,9 +166,37 @@ namespace Skyfall.Player.CameraRig
             if (target == null) return;
             if (_firstPerson)
             {
-                transform.position = _capsule != null
+                Vector3 eye = _capsule != null
                     ? target.TransformPoint(_capsule.center + Vector3.up * (_capsule.height * 0.39f))
                     : target.position + targetOffset;
+
+                // Durante el slide la cámara baja con la cabeza real del esqueleto. El clip deja el
+                // cuerpo a ras de suelo, así que el punto de vista debe acompañar esa altura para que
+                // el deslizamiento se sienta, en vez de seguir a la altura de pie de la cápsula.
+                bool sliding = _slideGrounding != null && _slideGrounding.IsSliding;
+                ResolveHeadBone();
+                float blendTarget = sliding && _head != null ? 1f : 0f;
+                _slideEyeBlend = Mathf.SmoothDamp(_slideEyeBlend, blendTarget, ref _slideEyeBlendVelocity,
+                    slideEyeBlendTime, Mathf.Infinity, Time.deltaTime);
+
+                if (_head != null && _slideEyeBlend > 0.001f)
+                {
+                    float headEyeY = _head.position.y + slideEyeAboveHead;
+                    if (!_slideEyeYReady)
+                    {
+                        _slideEyeY = headEyeY;
+                        _slideEyeYReady = true;
+                    }
+                    _slideEyeY = Mathf.Lerp(_slideEyeY, headEyeY,
+                        1f - Mathf.Exp(-slideEyeFollowSpeed * Time.deltaTime));
+                    eye.y = Mathf.Lerp(eye.y, _slideEyeY, _slideEyeBlend);
+                }
+                else
+                {
+                    _slideEyeYReady = false;
+                }
+
+                transform.position = eye;
                 return;
             }
             Quaternion orbit = Quaternion.Euler(_pitch, _yaw, 0f);
@@ -152,6 +226,17 @@ namespace Skyfall.Player.CameraRig
 
             transform.position = _smoothedFocus + direction * _currentDistance;
             transform.rotation = orbit;
+        }
+
+        /// <summary>
+        /// El avatar termina de enlazar los huesos tras el primer ciclo de animación, así que el
+        /// hueso de la cabeza se resuelve de forma perezosa la primera vez que hace falta.
+        /// </summary>
+        private void ResolveHeadBone()
+        {
+            if (_head != null || _animator == null) return;
+            if (_animator.avatar == null) return;
+            _head = _animator.GetBoneTransform(HumanBodyBones.Head);
         }
 
         private float GetSafeDistance(Vector3 focus, Vector3 direction)
