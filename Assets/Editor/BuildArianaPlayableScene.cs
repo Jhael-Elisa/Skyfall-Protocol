@@ -15,9 +15,13 @@ public static class BuildArianaPlayableScene
     private const string ScenePath = "Assets/00_Scenes/BiomeNature.unity";
     private const string CharacterFolder = "Assets/03_Models/Characters";
     private const string RiggedModelPath = CharacterFolder + "/Ariana_Rigged.fbx";
-    private const string WalkSourcePath = CharacterFolder + "/Ariana@Standard Walk.fbx";
-    private const string IdleSourcePath = "Assets/02_Prefabs/Player/Ariana@Idle.fbx";
-    private const string RunSourcePath = "Assets/02_Prefabs/Player/Ariana@Fast Run.fbx";
+    private const string AnimationFolder = "Assets/02_Prefabs/Player/PlayerAnimations";
+    private const string IdleSourcePath = AnimationFolder + "/Ariana@Idle 1.fbx";
+    private const string WalkSourcePath = AnimationFolder + "/Ariana@Standard Walk.fbx";
+    private const string RunSourcePath = AnimationFolder + "/Ariana@Running.fbx";
+    private const string RunToStopSourcePath = AnimationFolder + "/Ariana@Run To Stop.fbx";
+    private const string RunningSlideSourcePath = AnimationFolder + "/Ariana@Running Slide.fbx";
+    private const string JumpSourcePath = AnimationFolder + "/Ariana@Jumping.fbx";
     private const string ControllerPath = CharacterFolder + "/Ariana_Locomotion.controller";
     private const string PrefabPath = "Assets/02_Prefabs/Player/ArianaPlayable.prefab";
     private const string ProfilePath = "Assets/05_ScriptableObjects/Player/Ariana_Movement.asset";
@@ -26,19 +30,25 @@ public static class BuildArianaPlayableScene
     public static void Build()
     {
         ConfigureHumanoidImport(RiggedModelPath);
-        ConfigureAnimationImport(WalkSourcePath, true);
         ConfigureAnimationImport(IdleSourcePath, true);
+        ConfigureAnimationImport(WalkSourcePath, true);
         ConfigureAnimationImport(RunSourcePath, true);
+        ConfigureAnimationImport(RunToStopSourcePath, false);
+        ConfigureAnimationImport(RunningSlideSourcePath, false);
+        ConfigureAnimationImport(JumpSourcePath, false);
         AssetDatabase.Refresh();
 
-        AnimationClip walkClip = LoadClip(WalkSourcePath);
         AnimationClip idleClip = LoadClip(IdleSourcePath);
+        AnimationClip walkClip = LoadClip(WalkSourcePath);
         AnimationClip runClip = LoadClip(RunSourcePath);
+        AnimationClip stopClip = LoadClip(RunToStopSourcePath);
+        AnimationClip slideClip = LoadClip(RunningSlideSourcePath);
+        AnimationClip jumpClip = LoadClip(JumpSourcePath);
         GameObject modelAsset = AssetDatabase.LoadAssetAtPath<GameObject>(RiggedModelPath);
-        if (walkClip == null || idleClip == null || runClip == null || modelAsset == null)
-            throw new InvalidOperationException("Unity no pudo importar el rig de Ariana o alguno de sus tres clips de locomoción.");
+        if (idleClip == null || walkClip == null || runClip == null || stopClip == null || slideClip == null || jumpClip == null || modelAsset == null)
+            throw new InvalidOperationException("Unity no pudo importar el rig de Ariana o alguno de sus clips de locomoción.");
 
-        AnimatorController animatorController = BuildController(idleClip, walkClip, runClip);
+        AnimatorController animatorController = BuildController(idleClip, walkClip, runClip, stopClip, slideClip, jumpClip);
         PlayerMovementProfile profile = AssetDatabase.LoadAssetAtPath<PlayerMovementProfile>(ProfilePath);
         if (profile == null) throw new InvalidOperationException("No se encontró Ariana_Movement.asset.");
 
@@ -112,7 +122,7 @@ public static class BuildArianaPlayableScene
     }
 
     /// <summary>
-    /// Activa el speed matching en el controlador existente: los estados Walk y Run escalan su
+    /// Activa el speed matching en el controlador existente: el estado Running escala su
     /// velocidad de reproducción según la velocidad real del personaje para que los pies no patinen.
     /// </summary>
     [MenuItem("Skyfall/Player/Apply Locomotion Speed Matching")]
@@ -121,16 +131,14 @@ public static class BuildArianaPlayableScene
         AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
         if (controller == null) throw new InvalidOperationException("No se encontró Ariana_Locomotion.controller.");
 
-        bool needWalk = !controller.parameters.Any(parameter => parameter.name == "WalkPlayback");
         bool needRun = !controller.parameters.Any(parameter => parameter.name == "RunPlayback");
-        if (needWalk) controller.AddParameter("WalkPlayback", AnimatorControllerParameterType.Float);
         if (needRun) controller.AddParameter("RunPlayback", AnimatorControllerParameterType.Float);
 
         // Valor por defecto 1 (velocidad normal del clip) para que nunca arranque congelado.
         AnimatorControllerParameter[] parameters = controller.parameters;
         for (int i = 0; i < parameters.Length; i++)
         {
-            if (parameters[i].name == "WalkPlayback" || parameters[i].name == "RunPlayback")
+            if (parameters[i].name == "RunPlayback")
                 parameters[i].defaultFloat = 1f;
         }
         controller.parameters = parameters;
@@ -140,13 +148,7 @@ public static class BuildArianaPlayableScene
         foreach (var child in layers[0].stateMachine.states)
         {
             AnimatorState state = child.state;
-            if (state.name == "Standard Walk")
-            {
-                state.speedParameterActive = true;
-                state.speedParameter = "WalkPlayback";
-                patched++;
-            }
-            else if (state.name == "Fast Run")
+            if (state.name == "Running")
             {
                 state.speedParameterActive = true;
                 state.speedParameter = "RunPlayback";
@@ -221,52 +223,26 @@ public static class BuildArianaPlayableScene
     [MenuItem("Skyfall/Player/Apply Ariana Animation Set")]
     public static void ApplyArianaAnimationSet()
     {
-        ConfigureAnimationImport(WalkSourcePath, true);
         ConfigureAnimationImport(IdleSourcePath, true);
+        ConfigureAnimationImport(WalkSourcePath, true);
         ConfigureAnimationImport(RunSourcePath, true);
+        ConfigureAnimationImport(RunToStopSourcePath, false);
+        ConfigureAnimationImport(RunningSlideSourcePath, false);
+        ConfigureAnimationImport(JumpSourcePath, false);
         AssetDatabase.Refresh();
 
         AnimationClip idleClip = LoadClip(IdleSourcePath);
         AnimationClip walkClip = LoadClip(WalkSourcePath);
         AnimationClip runClip = LoadClip(RunSourcePath);
-        if (idleClip == null || walkClip == null || runClip == null)
+        AnimationClip stopClip = LoadClip(RunToStopSourcePath);
+        AnimationClip slideClip = LoadClip(RunningSlideSourcePath);
+        AnimationClip jumpClip = LoadClip(JumpSourcePath);
+        if (idleClip == null || walkClip == null || runClip == null || stopClip == null || slideClip == null || jumpClip == null)
             throw new InvalidOperationException("No se encontraron todos los clips de locomoción de Ariana en Assets.");
 
-        AnimatorController controller = BuildController(idleClip, walkClip, runClip);
+        BuildController(idleClip, walkClip, runClip, stopClip, slideClip, jumpClip);
         AssetDatabase.SaveAssets();
-        Debug.Log("Animator de Ariana actualizado: Idle, Standard Walk y Fast Run. La muerte es procedural.");
-    }
-
-    [MenuItem("Skyfall/Player/Apply Standard Walk To Scene Ariana")]
-    public static void ApplyStandardWalkToSceneAriana()
-    {
-        ConfigureAnimationImport(WalkSourcePath, true);
-        AnimationClip walkClip = AssetDatabase.LoadAllAssetsAtPath(WalkSourcePath)
-            .OfType<AnimationClip>()
-            .FirstOrDefault(clip => !clip.name.StartsWith("__preview__", StringComparison.OrdinalIgnoreCase));
-        AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
-        Scene scene = SceneManager.GetActiveScene();
-        GameObject player = scene.GetRootGameObjects()
-            .FirstOrDefault(root => root.GetComponent<PlayerMotor>() != null);
-        if (walkClip == null || controller == null || player == null)
-            throw new InvalidOperationException("Falta el clip Standard Walk, el controlador o la Ariana de la escena.");
-
-        AnimatorState walkState = controller.layers[0].stateMachine.states
-            .Select(child => child.state)
-            .FirstOrDefault(state => state.name == "Walk" || state.name == "Standard Walk");
-        Animator animator = player.GetComponentInChildren<Animator>(true);
-        if (walkState == null || animator == null)
-            throw new InvalidOperationException("Ariana no tiene el estado Walk o el componente Animator.");
-
-        walkState.name = "Standard Walk";
-        walkState.motion = walkClip;
-        animator.runtimeAnimatorController = controller;
-        EditorUtility.SetDirty(controller);
-        EditorUtility.SetDirty(animator);
-        AssetDatabase.SaveAssets();
-        EditorSceneManager.MarkSceneDirty(scene);
-        EditorSceneManager.SaveScene(scene);
-        Debug.Log("La Ariana de BiomeNature ahora usa directamente el clip Standard Walk de Mixamo.");
+        Debug.Log("Animator de Ariana actualizado: Idle 1, Standard Walk, Running, Run To Stop, Running Slide y Jumping.");
     }
 
     private static void ConfigureHumanoidImport(string path)
@@ -312,17 +288,24 @@ public static class BuildArianaPlayableScene
     }
 
     private static AnimatorController BuildController(
-        AnimationClip idleClip, AnimationClip walkClip, AnimationClip runClip)
+        AnimationClip idleClip, AnimationClip walkClip, AnimationClip runClip,
+        AnimationClip stopClip, AnimationClip slideClip, AnimationClip jumpClip)
     {
         AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
         if (controller == null) controller = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
         AnimatorControllerLayer[] layers = controller.layers;
         layers[0].defaultWeight = 1f;
+        // Necesario para que OnAnimatorIK (Foot IK y ajuste del slide al suelo) se ejecute.
+        layers[0].iKPass = true;
         controller.layers = layers;
         controller.parameters = Array.Empty<AnimatorControllerParameter>();
         controller.AddParameter("MoveSpeed", AnimatorControllerParameterType.Float);
+        controller.AddParameter("Sprinting", AnimatorControllerParameterType.Bool);
         controller.AddParameter("WalkPlayback", AnimatorControllerParameterType.Float);
         controller.AddParameter("RunPlayback", AnimatorControllerParameterType.Float);
+        controller.AddParameter("Jump", AnimatorControllerParameterType.Trigger);
+        controller.AddParameter("Dive", AnimatorControllerParameterType.Trigger);
+        controller.AddParameter("Grounded", AnimatorControllerParameterType.Bool);
         AnimatorControllerParameter[] defaultedParameters = controller.parameters;
         for (int i = 0; i < defaultedParameters.Length; i++)
             if (defaultedParameters[i].name == "WalkPlayback" || defaultedParameters[i].name == "RunPlayback")
@@ -343,39 +326,116 @@ public static class BuildArianaPlayableScene
             machine.RemoveState(state);
         }
 
-        AnimatorState idle = machine.AddState("Idle");
+        AnimatorState idle = machine.AddState("Idle 1");
         AnimatorState walk = machine.AddState("Standard Walk");
-        AnimatorState run = machine.AddState("Fast Run");
+        AnimatorState run = machine.AddState("Running");
+        AnimatorState stop = machine.AddState("Run To Stop");
+        AnimatorState slide = machine.AddState("Running Slide");
+        AnimatorState jump = machine.AddState("Jumping");
         idle.motion = idleClip;
         walk.motion = walkClip;
         run.motion = runClip;
+        stop.motion = stopClip;
+        slide.motion = slideClip;
+        jump.motion = jumpClip;
         walk.speedParameterActive = true;
         walk.speedParameter = "WalkPlayback";
         run.speedParameterActive = true;
         run.speedParameter = "RunPlayback";
         machine.defaultState = idle;
 
-        AddSpeedTransition(idle, walk, 0.12f,
-            (AnimatorConditionMode.Greater, 0.1f), (AnimatorConditionMode.Less, 0.6f));
-        AddSpeedTransition(idle, run, 0.12f, (AnimatorConditionMode.Greater, 0.6f));
-        AddSpeedTransition(walk, idle, 0.15f, (AnimatorConditionMode.Less, 0.1f));
-        AddSpeedTransition(walk, run, 0.12f, (AnimatorConditionMode.Greater, 0.6f));
-        AddSpeedTransition(run, idle, 0.15f, (AnimatorConditionMode.Less, 0.1f));
-        AddSpeedTransition(run, walk, 0.12f,
-            (AnimatorConditionMode.Greater, 0.1f), (AnimatorConditionMode.Less, 0.6f));
+        AddTransition(idle, walk, 0.12f,
+            (AnimatorConditionMode.Greater, 0.1f, "MoveSpeed"),
+            (AnimatorConditionMode.IfNot, 0f, "Sprinting"));
+        AddTransition(idle, run, 0.12f,
+            (AnimatorConditionMode.Greater, 0.1f, "MoveSpeed"),
+            (AnimatorConditionMode.If, 0f, "Sprinting"));
+        AddTransition(walk, idle, 0.15f,
+            (AnimatorConditionMode.Less, 0.1f, "MoveSpeed"));
+        AddTransition(walk, run, 0.15f,
+            (AnimatorConditionMode.If, 0f, "Sprinting"),
+            (AnimatorConditionMode.Greater, 0.1f, "MoveSpeed"));
+        AddTransition(run, walk, 0.15f,
+            (AnimatorConditionMode.IfNot, 0f, "Sprinting"),
+            (AnimatorConditionMode.Greater, 0.6f, "MoveSpeed"));
+        AddTransition(run, stop, 0.1f,
+            (AnimatorConditionMode.Less, 0.15f, "MoveSpeed"));
+
+        AnimatorStateTransition stopToIdle = stop.AddTransition(idle);
+        stopToIdle.hasExitTime = true;
+        stopToIdle.exitTime = 0.85f;
+        stopToIdle.duration = 0.2f;
+        AddTransition(stop, walk, 0.12f,
+            (AnimatorConditionMode.Greater, 0.1f, "MoveSpeed"),
+            (AnimatorConditionMode.IfNot, 0f, "Sprinting"));
+        AddTransition(stop, run, 0.12f,
+            (AnimatorConditionMode.Greater, 0.1f, "MoveSpeed"),
+            (AnimatorConditionMode.If, 0f, "Sprinting"));
+
+        AnimatorStateTransition anyToJump = machine.AddAnyStateTransition(jump);
+        anyToJump.hasExitTime = false;
+        anyToJump.duration = 0.1f;
+        anyToJump.canTransitionToSelf = false;
+        anyToJump.AddCondition(AnimatorConditionMode.If, 0f, "Jump");
+
+        AnimatorStateTransition anyToDive = machine.AddAnyStateTransition(slide);
+        anyToDive.hasExitTime = false;
+        anyToDive.duration = 0.1f;
+        anyToDive.canTransitionToSelf = false;
+        anyToDive.AddCondition(AnimatorConditionMode.If, 0f, "Dive");
+
+        AddDiveExit(slide, idle, 0.9f,
+            (AnimatorConditionMode.Less, 0.1f, "MoveSpeed"));
+        AddDiveExit(slide, walk, 0.9f,
+            (AnimatorConditionMode.Greater, 0.1f, "MoveSpeed"),
+            (AnimatorConditionMode.IfNot, 0f, "Sprinting"));
+        AddDiveExit(slide, run, 0.9f,
+            (AnimatorConditionMode.Greater, 0.1f, "MoveSpeed"),
+            (AnimatorConditionMode.If, 0f, "Sprinting"));
+
+        AddLandingTransition(jump, idle, 0.18f,
+            (AnimatorConditionMode.Less, 0.1f, "MoveSpeed"));
+        AddLandingTransition(jump, walk, 0.15f,
+            (AnimatorConditionMode.Greater, 0.1f, "MoveSpeed"),
+            (AnimatorConditionMode.IfNot, 0f, "Sprinting"));
+        AddLandingTransition(jump, run, 0.15f,
+            (AnimatorConditionMode.Greater, 0.1f, "MoveSpeed"),
+            (AnimatorConditionMode.If, 0f, "Sprinting"));
 
         EditorUtility.SetDirty(controller);
         return controller;
     }
 
-    private static void AddSpeedTransition(AnimatorState from, AnimatorState to, float duration,
-        params (AnimatorConditionMode mode, float threshold)[] conditions)
+    private static void AddTransition(AnimatorState from, AnimatorState to, float duration,
+        params (AnimatorConditionMode mode, float threshold, string parameter)[] conditions)
     {
         AnimatorStateTransition transition = from.AddTransition(to);
         transition.hasExitTime = false;
         transition.duration = duration;
         foreach (var condition in conditions)
-            transition.AddCondition(condition.mode, condition.threshold, "MoveSpeed");
+            transition.AddCondition(condition.mode, condition.threshold, condition.parameter);
+    }
+
+    private static void AddLandingTransition(AnimatorState from, AnimatorState to, float duration,
+        params (AnimatorConditionMode mode, float threshold, string parameter)[] conditions)
+    {
+        AnimatorStateTransition transition = from.AddTransition(to);
+        transition.hasExitTime = false;
+        transition.duration = duration;
+        transition.AddCondition(AnimatorConditionMode.If, 0f, "Grounded");
+        foreach (var condition in conditions)
+            transition.AddCondition(condition.mode, condition.threshold, condition.parameter);
+    }
+
+    private static void AddDiveExit(AnimatorState from, AnimatorState to, float exitTime,
+        params (AnimatorConditionMode mode, float threshold, string parameter)[] conditions)
+    {
+        AnimatorStateTransition transition = from.AddTransition(to);
+        transition.hasExitTime = true;
+        transition.exitTime = exitTime;
+        transition.duration = 0.15f;
+        foreach (var condition in conditions)
+            transition.AddCondition(condition.mode, condition.threshold, condition.parameter);
     }
 
     private static GameObject BuildPrefab(GameObject modelAsset, AnimatorController controller, PlayerMovementProfile profile)
@@ -415,6 +475,8 @@ public static class BuildArianaPlayableScene
         animationDriver.Configure(motor);
         PlayerFootIK footIK = visuals.AddComponent<PlayerFootIK>();
         footIK.Configure(motor);
+        PlayerSlideGrounding slideGrounding = visuals.AddComponent<PlayerSlideGrounding>();
+        slideGrounding.Configure(motor);
         PlayerArmIK armIK = visuals.AddComponent<PlayerArmIK>();
         armIK.Configure(motor);
         PlayerDeathAnimation deathAnimation = visuals.AddComponent<PlayerDeathAnimation>();

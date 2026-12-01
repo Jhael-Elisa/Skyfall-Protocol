@@ -19,6 +19,19 @@ public sealed class ArianaMaterialPostprocessor : AssetPostprocessor
 
     private void OnPostprocessModel(GameObject root)
     {
+        if (assetPath == "Assets/02_Prefabs/Player/Ariana.fbx")
+        {
+            const string controllerPath = CharacterFolder + "/Ariana_Locomotion.controller";
+            context.DependsOnArtifact(controllerPath);
+            var animator = root.GetComponent<Animator>();
+            if (animator != null)
+            {
+                animator.runtimeAnimatorController = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(controllerPath);
+                animator.applyRootMotion = false;
+            }
+            return;
+        }
+
         if (!IsPlayerModel(assetPath))
             return;
 

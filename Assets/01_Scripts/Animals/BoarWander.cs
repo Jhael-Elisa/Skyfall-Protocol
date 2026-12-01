@@ -3,49 +3,70 @@ using UnityEngine;
 namespace Skyfall.Animals
 {
     /// <summary>
-    /// Paseo autónomo para el jabalí: alterna ratos quieto con tramos cortos de caminar
-    /// dentro de un radio alrededor de su posición inicial. La velocidad de desplazamiento
-    /// coincide con la zancada de la animación para que las pezuñas no patinen.
+    /// Paseo autónomo del jabalí sin giros bruscos: alterna quieto, caminar, trotar y galopar,
+    /// come del suelo de vez en cuando, salta y da media vuelta al alcanzar el límite del cercado.
+    /// La velocidad de desplazamiento coincide con la zancada de cada clip para que no patinen.
     /// </summary>
     public sealed class BoarWander : MonoBehaviour
     {
+        private enum State
+        {
+            Idle,
+            Walk,
+            Trot,
+            Gallop,
+            Eat,
+            Jump,
+            Turn,
+            Dead
+        }
+
         private static readonly int SpeedId = Animator.StringToHash("Speed");
+        private static readonly int EatId = Animator.StringToHash("Eat");
+        private static readonly int JumpId = Animator.StringToHash("Jump");
+        private static readonly int TurnId = Animator.StringToHash("Turn");
+        private static readonly int DieId = Animator.StringToHash("Die");
 
-        [Header("Movimiento")]
-        [Tooltip("Velocidad real de desplazamiento. Debe coincidir con la zancada del clip Walk.")]
-        [SerializeField] private float walkSpeed = 0.44f;
+        [Header("Velocidades (deben cuadrar con la zancada de cada clip)")]
+        [SerializeField] private float walkSpeed = 0.68f;
+        [SerializeField] private float trotSpeed = 1.217f;
+        [SerializeField] private float gallopSpeed = 1.86f;
 
-        [Tooltip("Giro máximo en grados por segundo.")]
-        [SerializeField] private float turnSpeed = 80f;
+        [Tooltip("Distancia máxima a la que se aleja del punto inicial antes de dar media vuelta.")]
+        [SerializeField] private float leashRadius = 18f;
 
-        [Tooltip("Radio, alrededor del punto inicial, por el que deambula el animal.")]
-        [SerializeField] private float wanderRadius = 14f;
+        [Header("Duración de cada rutina (segundos)")]
+        [SerializeField] private Vector2 idleDuration = new Vector2(1.5f, 4f);
+        [SerializeField] private Vector2 walkDuration = new Vector2(4f, 8f);
+        [SerializeField] private Vector2 trotDuration = new Vector2(3f, 5f);
+        [SerializeField] private Vector2 gallopDuration = new Vector2(1.5f, 3f);
+        [SerializeField] private Vector2 eatDuration = new Vector2(4f, 6f);
 
-        [Header("Rutina")]
-        [SerializeField] private float idleDurationMin = 4f;
-        [SerializeField] private float idleDurationMax = 11f;
-        [SerializeField] private float walkDurationMin = 3f;
-        [SerializeField] private float walkDurationMax = 8f;
+        [Header("Probabilidades al salir del reposo")]
+        [Range(0f, 1f)] [SerializeField] private float eatChance = 0.22f;
+        [Range(0f, 1f)] [SerializeField] private float jumpChance = 0.10f;
+        [Range(0f, 1f)] [SerializeField] private float gallopChance = 0.30f;
 
-        [Tooltip("Distancia a la que se considera alcanzado el destino.")]
-        [SerializeField] private float arriveDistance = 1.5f;
+        [Header("Media vuelta")]
+        [Tooltip("Duración del clip Turn; el animal gira 180° en ese tiempo.")]
+        [SerializeField] private float turnDuration = 1.33f;
+
+        [Tooltip("Tiempo que tarda la marcha en entrar y salir; evita el salto brusco entre clips.")]
+        [SerializeField] private float speedSmoothTime = 0.35f;
 
         [Header("Terreno")]
-        [Tooltip("Capas sobre las que se apoya el animal.")]
         [SerializeField] private LayerMask groundMask = ~0;
-
-        [Tooltip("Altura desde la que se lanza el rayo de suelo.")]
         [SerializeField] private float groundProbe = 30f;
-
-        [Tooltip("Desplazamiento vertical fino sobre la superficie.")]
         [SerializeField] private float groundOffset;
 
         private Animator animator;
         private Vector3 home;
-        private Vector3 targetPoint;
+        private State state;
         private float stateTimer;
-        private bool walking;
         private float currentSpeed;
+        private float smoothSpeed;
+        private float turnRemaining;
+        private float turnRate;
 
         private void Awake()
         {
@@ -61,91 +82,183 @@ namespace Skyfall.Animals
 
         private void Update()
         {
-            // Se limita el paso temporal para que un parón del editor (o un tirón) no
-            // haga que el animal recorra metros de golpe.
-            float deltaTime = Mathf.Min(Time.deltaTime, 0.05f);
-            stateTimer -= deltaTime;
-
-            if (walking)
-                TickWalk(deltaTime);
-            else
-                TickIdle();
-
-            if (animator != null)
-                animator.SetFloat(SpeedId, currentSpeed);
-        }
-
-        private void TickIdle()
-        {
-            currentSpeed = 0f;
-
-            if (stateTimer <= 0f)
-                EnterWalk();
-        }
-
-        private void TickWalk(float deltaTime)
-        {
-            Vector3 toTarget = targetPoint - transform.position;
-            toTarget.y = 0f;
-
-            if (toTarget.sqrMagnitude <= arriveDistance * arriveDistance || stateTimer <= 0f)
+            // Un parón largo del editor no debe hacer que el animal recorra metros de golpe;
+            // el límite es amplio para que a pocos FPS la marcha no se ralentice respecto al clip.
+            float deltaTime = Mathf.Min(Time.deltaTime, 0.25f);
+            if (state == State.Dead)
             {
-                EnterIdle();
+                if (animator != null) animator.SetFloat(SpeedId, 0f);
                 return;
             }
 
-            Quaternion desired = Quaternion.LookRotation(toTarget, Vector3.up);
-            transform.rotation = Quaternion.RotateTowards(transform.rotation, desired, turnSpeed * deltaTime);
+            stateTimer -= deltaTime;
 
-            float alignment = Mathf.Clamp01(Vector3.Dot(transform.forward, toTarget.normalized));
-            currentSpeed = walkSpeed * Mathf.SmoothStep(0f, 1f, alignment);
+            // Rampa suave: la velocidad real y el parámetro del blend tree avanzan juntos,
+            // así la marcha entra y sale sin tirones y las patas no patinan.
+            float rate = Mathf.Max(1f, gallopSpeed) / Mathf.Max(0.01f, speedSmoothTime);
+            smoothSpeed = Mathf.MoveTowards(smoothSpeed, currentSpeed, rate * deltaTime);
+            if (animator != null) animator.SetFloat(SpeedId, smoothSpeed);
 
-            transform.position += transform.forward * (currentSpeed * deltaTime);
+            switch (state)
+            {
+                case State.Idle:
+                    currentSpeed = 0f;
+                    if (stateTimer <= 0f) ChooseNext();
+                    break;
+
+                case State.Walk:
+                    Advance(walkSpeed, deltaTime);
+                    break;
+
+                case State.Trot:
+                    Advance(trotSpeed, deltaTime);
+                    break;
+
+                case State.Gallop:
+                    Advance(gallopSpeed, deltaTime);
+                    break;
+
+                case State.Jump:
+                    // El salto desplaza algo hacia delante.
+                    Advance(walkSpeed * 1.6f, deltaTime);
+                    if (stateTimer <= 0f) EnterIdle();
+                    break;
+
+                case State.Eat:
+                    currentSpeed = 0f;
+                    if (stateTimer <= 0f) EnterIdle();
+                    break;
+
+                case State.Turn:
+                    currentSpeed = 0f;
+                    Rotate(deltaTime);
+                    if (stateTimer <= 0f) EnterIdle();
+                    break;
+            }
+        }
+
+        private void Advance(float speed, float deltaTime)
+        {
+            currentSpeed = speed;
+            transform.position += transform.forward * (smoothSpeed * deltaTime);
             SnapToGround();
+
+            Vector3 flat = transform.position - home;
+            flat.y = 0f;
+            if (flat.magnitude >= leashRadius)
+            {
+                EnterTurn();
+                return;
+            }
+
+            if (stateTimer <= 0f) EnterIdle();
+        }
+
+        private void Rotate(float deltaTime)
+        {
+            if (turnRemaining <= 0f) return;
+            float step = Mathf.Min(turnRate * deltaTime, turnRemaining);
+            transform.Rotate(0f, step, 0f, Space.World);
+            turnRemaining -= step;
+        }
+
+        private void ChooseNext()
+        {
+            float roll = Random.value;
+            if (roll < eatChance)
+            {
+                EnterEat();
+                return;
+            }
+            if (roll < eatChance + jumpChance)
+            {
+                EnterJump();
+                return;
+            }
+
+            float motion = Random.value;
+            if (motion < gallopChance)
+                EnterGallop();
+            else if (motion < gallopChance + 0.35f)
+                EnterTrot();
+            else
+                EnterWalk();
         }
 
         private void EnterIdle()
         {
-            walking = false;
+            state = State.Idle;
             currentSpeed = 0f;
-            stateTimer = Random.Range(idleDurationMin, idleDurationMax);
+            stateTimer = Random.Range(idleDuration.x, idleDuration.y);
         }
 
         private void EnterWalk()
         {
-            walking = true;
-            stateTimer = Random.Range(walkDurationMin, walkDurationMax);
+            state = State.Walk;
+            stateTimer = Random.Range(walkDuration.x, walkDuration.y);
+        }
 
-            Vector2 offset = Random.insideUnitCircle * wanderRadius;
-            targetPoint = home + new Vector3(offset.x, 0f, offset.y);
+        private void EnterTrot()
+        {
+            state = State.Trot;
+            stateTimer = Random.Range(trotDuration.x, trotDuration.y);
+        }
 
-            if (TrySampleGround(targetPoint, out float groundY))
-                targetPoint.y = groundY;
+        private void EnterGallop()
+        {
+            state = State.Gallop;
+            stateTimer = Random.Range(gallopDuration.x, gallopDuration.y);
+        }
+
+        private void EnterEat()
+        {
+            state = State.Eat;
+            currentSpeed = 0f;
+            stateTimer = Random.Range(eatDuration.x, eatDuration.y);
+            if (animator != null) animator.SetTrigger(EatId);
+        }
+
+        private void EnterJump()
+        {
+            state = State.Jump;
+            stateTimer = 1.0f;
+            if (animator != null) animator.SetTrigger(JumpId);
+        }
+
+        private void EnterTurn()
+        {
+            state = State.Turn;
+            currentSpeed = 0f;
+            stateTimer = turnDuration;
+            turnRemaining = 180f;
+            turnRate = turnRemaining / Mathf.Max(0.01f, turnDuration);
+            if (animator != null) animator.SetTrigger(TurnId);
+        }
+
+        /// <summary>Mata al jabalí (para futuras mecánicas de combate).</summary>
+        public void Die()
+        {
+            if (state == State.Dead) return;
+            state = State.Dead;
+            currentSpeed = 0f;
+            if (animator != null)
+            {
+                animator.SetFloat(SpeedId, 0f);
+                animator.SetTrigger(DieId);
+            }
         }
 
         private void SnapToGround()
         {
-            if (TrySampleGround(transform.position, out float groundY))
-                transform.position = new Vector3(transform.position.x, groundY + groundOffset, transform.position.z);
-        }
-
-        private bool TrySampleGround(Vector3 position, out float groundY)
-        {
-            Vector3 origin = new Vector3(position.x, position.y + groundProbe, position.z);
+            Vector3 origin = new Vector3(transform.position.x, transform.position.y + groundProbe, transform.position.z);
             if (Physics.Raycast(origin, Vector3.down, out RaycastHit hit, groundProbe * 2f, groundMask, QueryTriggerInteraction.Ignore))
-            {
-                groundY = hit.point.y;
-                return true;
-            }
-
-            groundY = position.y;
-            return false;
+                transform.position = new Vector3(transform.position.x, hit.point.y + groundOffset, transform.position.z);
         }
 
         private void OnDrawGizmosSelected()
         {
             Gizmos.color = new Color(0.5f, 0.9f, 0.4f, 0.5f);
-            Gizmos.DrawWireSphere(Application.isPlaying ? home : transform.position, wanderRadius);
+            Gizmos.DrawWireSphere(Application.isPlaying ? home : transform.position, leashRadius);
         }
     }
 }

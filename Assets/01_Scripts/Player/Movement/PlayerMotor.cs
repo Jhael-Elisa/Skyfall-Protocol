@@ -31,6 +31,10 @@ namespace Skyfall.Player.Movement
         public float NormalizedMoveSpeed { get; private set; }
         public float PlanarSpeed => _planarVelocity.magnitude;
         public bool IsGrounded => _grounded;
+        public bool IsSprinting => _input != null && _input.SprintHeld;
+        public bool JumpTriggered { get; private set; }
+        public bool DiveTriggered { get; private set; }
+        public bool FaceViewDirection { get; set; }
 
         private void Awake()
         {
@@ -105,7 +109,10 @@ namespace Skyfall.Player.Movement
 
         private void Update()
         {
+            JumpTriggered = false;
+            DiveTriggered = false;
             if (profile == null || _input == null) return;
+            DiveTriggered = _input.DivePressed;
 
             Vector3 forward = cameraReference != null ? cameraReference.forward : transform.forward;
             forward.y = 0f;
@@ -119,15 +126,19 @@ namespace Skyfall.Player.Movement
             // Al girar en seco se reduce un poco el avance: evita que el pie "patine" al pivotar.
             Vector3 moveDirection = desired.sqrMagnitude > 0.0001f ? desired.normalized : Vector3.zero;
             float alignment = moveDirection.sqrMagnitude > 0f ? Vector3.Dot(transform.forward, moveDirection) : 1f;
-            float turnScale = Mathf.Clamp01(0.8f + 0.2f * alignment);
+            float turnScale = FaceViewDirection ? 1f : Mathf.Clamp01(0.8f + 0.2f * alignment);
 
             // Aceleración/frenada progresivas: arrancar y parar se sienten menos robóticos.
             float acceleration = desired.sqrMagnitude > 0.01f ? speed * 5f : speed * 7f;
             _planarVelocity = Vector3.MoveTowards(_planarVelocity, desired * speed * turnScale, acceleration * Time.deltaTime);
-            if (desired.sqrMagnitude > 0.01f)
+            if (FaceViewDirection)
+            {
+                transform.rotation = Quaternion.LookRotation(forward, Vector3.up);
+            }
+            else if (desired.sqrMagnitude > 0.01f)
             {
                 Quaternion target = Quaternion.LookRotation(desired, Vector3.up);
-                transform.rotation = Quaternion.Slerp(transform.rotation, target, profile.rotationSpeed * Time.deltaTime);
+                transform.rotation = Quaternion.Slerp(transform.rotation, target, 1f - Mathf.Exp(-profile.rotationSpeed * Time.deltaTime));
             }
 
             // Mientras sube (salto) no se considera apoyado: si no, el sondeo anularía el salto.
@@ -141,6 +152,7 @@ namespace Skyfall.Player.Movement
                 {
                     _verticalSpeed = Mathf.Sqrt(2f * profile.gravity * profile.jumpHeight);
                     jumped = true;
+                    JumpTriggered = true;
                     grounded = false;
                 }
             }

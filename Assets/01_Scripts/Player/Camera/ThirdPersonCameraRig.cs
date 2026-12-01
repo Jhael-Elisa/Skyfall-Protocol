@@ -4,6 +4,7 @@ using UnityEngine;
 
 namespace Skyfall.Player.CameraRig
 {
+    [DefaultExecutionOrder(-100)]
     public sealed class ThirdPersonCameraRig : MonoBehaviour
     {
         [SerializeField] private Transform target;
@@ -20,6 +21,11 @@ namespace Skyfall.Player.CameraRig
         [SerializeField] private LayerMask collisionLayers = ~(1 << 2);
 
         private IPlayerInputSource _input;
+        private PlayerMotor _motor;
+        private CharacterController _capsule;
+        private Renderer[] _renderers;
+        private bool[] _previousVisibility;
+        private bool _firstPerson;
         private float _yaw;
         private float _pitch = 12f;
         private float _currentDistance;
@@ -31,13 +37,41 @@ namespace Skyfall.Player.CameraRig
 
         public void Configure(Transform followTarget, MonoBehaviour inputSource)
         {
+            SetFirstPerson(false);
             target = followTarget;
             inputSourceComponent = inputSource;
             _input = inputSource as IPlayerInputSource;
             _hasFocus = false;
             _currentDistance = distance;
             _distanceVelocity = 0f;
+            CacheTarget();
         }
+
+        private void CacheTarget()
+        {
+            if (target == null) return;
+            _motor = target.GetComponent<PlayerMotor>();
+            _capsule = target.GetComponent<CharacterController>();
+            _renderers = target.GetComponentsInChildren<Renderer>(true);
+            _previousVisibility = new bool[_renderers.Length];
+        }
+
+        private void SetFirstPerson(bool enabled)
+        {
+            if (_firstPerson == enabled) return;
+            _firstPerson = enabled;
+            if (_motor != null) _motor.FaceViewDirection = enabled;
+            for (int i = 0; i < _renderers.Length; i++)
+            {
+                var renderer = _renderers[i];
+                if (!renderer) continue;
+                if (enabled) _previousVisibility[i] = renderer.forceRenderingOff;
+                renderer.forceRenderingOff = enabled || _previousVisibility[i];
+            }
+            _hasFocus = false;
+        }
+
+        private void OnDisable() => SetFirstPerson(false);
 
         private void Awake()
         {
@@ -62,6 +96,7 @@ namespace Skyfall.Player.CameraRig
 
             if (target != null)
             {
+                CacheTarget();
                 _yaw = target.eulerAngles.y;
                 _currentDistance = distance;
                 _smoothedFocus = target.position + targetOffset;
@@ -70,13 +105,25 @@ namespace Skyfall.Player.CameraRig
             Cursor.lockState = CursorLockMode.Locked;
         }
 
+        private void Update()
+        {
+            if (target == null || _input == null) return;
+            if (_input.ToggleViewPressed) SetFirstPerson(!_firstPerson);
+            _yaw += _input.Look.x * sensitivity;
+            _pitch = Mathf.Clamp(_pitch - _input.Look.y * sensitivity,
+                _firstPerson ? -85f : minPitch, _firstPerson ? 85f : maxPitch);
+            transform.rotation = Quaternion.Euler(_pitch, _yaw, 0f);
+        }
+
         private void LateUpdate()
         {
             if (target == null) return;
-            if (_input != null)
+            if (_firstPerson)
             {
-                _yaw += _input.Look.x * sensitivity;
-                _pitch = Mathf.Clamp(_pitch - _input.Look.y * sensitivity, minPitch, maxPitch);
+                transform.position = _capsule != null
+                    ? target.TransformPoint(_capsule.center + Vector3.up * (_capsule.height * 0.39f))
+                    : target.position + targetOffset;
+                return;
             }
             Quaternion orbit = Quaternion.Euler(_pitch, _yaw, 0f);
             Vector3 targetFocus = target.position + targetOffset;

@@ -9,18 +9,22 @@ namespace Skyfall.Player.Animation
         [SerializeField] private PlayerMotor motor;
 
         [Header("Velocidad natural de cada clip (m/s)")]
-        [Tooltip("Metros reales que avanza el clip de caminar en un ciclo completo. Sirve para que el pie no deslice.")]
-        [SerializeField, Min(0.1f)] private float walkNaturalSpeed = 1.53f;
-        [Tooltip("Metros reales que avanza el clip de correr en un ciclo completo.")]
-        [SerializeField, Min(0.1f)] private float runNaturalSpeed = 5.54f;
+        [Tooltip("Metros reales que avanza el clip de caminar en un ciclo completo.")]
+        [SerializeField, Min(0.1f)] private float walkNaturalSpeed = 1.34f;
+        [Tooltip("Velocidad a la que el clip de Running se reproduce a 1x.")]
+        [SerializeField, Min(0.1f)] private float runNaturalSpeed = 5.2f;
 
         private const float MinPlayback = 0.55f;
         private const float MaxPlayback = 1.6f;
 
         private Animator _animator;
         private static readonly int MoveSpeed = Animator.StringToHash("MoveSpeed");
+        private static readonly int Sprinting = Animator.StringToHash("Sprinting");
         private static readonly int WalkPlayback = Animator.StringToHash("WalkPlayback");
         private static readonly int RunPlayback = Animator.StringToHash("RunPlayback");
+        private static readonly int Jump = Animator.StringToHash("Jump");
+        private static readonly int Grounded = Animator.StringToHash("Grounded");
+        private static readonly int Dive = Animator.StringToHash("Dive");
 
         private void Awake()
         {
@@ -28,17 +32,23 @@ namespace Skyfall.Player.Animation
             if (motor == null) motor = GetComponentInParent<PlayerMotor>();
         }
 
-        private void Update()
+        // LateUpdate para que PlayerMotor ya haya resuelto el input y el salto de este frame.
+        private void LateUpdate()
         {
             if (motor == null || _animator == null) return;
 
             float planarSpeed = motor.PlanarSpeed;
             _animator.SetFloat(MoveSpeed, motor.NormalizedMoveSpeed, 0.1f, Time.deltaTime);
+            _animator.SetBool(Sprinting, motor.IsSprinting);
 
-            // Speed matching: la animación avanza tantos metros por segundo como el personaje se mueve,
-            // así el pie apoyado se queda quieto en el suelo (sin patinar).
+            // Cada estado tiene su propia velocidad de reproducción: caminar y correr no comparten
+            // un único parámetro, así cada clip conserva su cadencia natural.
             _animator.SetFloat(WalkPlayback, Mathf.Clamp(planarSpeed / walkNaturalSpeed, MinPlayback, MaxPlayback));
             _animator.SetFloat(RunPlayback, Mathf.Clamp(planarSpeed / runNaturalSpeed, MinPlayback, MaxPlayback));
+            _animator.SetBool(Grounded, motor.IsGrounded);
+
+            if (motor.JumpTriggered) _animator.SetTrigger(Jump);
+            if (motor.DiveTriggered) _animator.SetTrigger(Dive);
         }
 
         public void Configure(PlayerMotor playerMotor) => motor = playerMotor;

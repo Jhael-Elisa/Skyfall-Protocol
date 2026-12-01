@@ -9,5 +9,8 @@ namespace Skyfall.Player.Input
         Vector2 Look { get; }
         bool SprintHeld { get; }
         bool JumpPressed { get; }
+        bool DivePressed { get; }
+        bool InteractPressed { get; }
+        bool ToggleViewPressed { get; }
     }
 }
