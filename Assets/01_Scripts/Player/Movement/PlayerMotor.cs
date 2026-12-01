@@ -19,6 +19,11 @@ namespace Skyfall.Player.Movement
         [SerializeField] private float groundSnapDistance = 0.45f;
         [Tooltip("Pendiente máxima (grados) que se considera suelo transitable.")]
         [SerializeField] private float maxGroundSlope = 55f;
+        [Tooltip("Tiempo máximo (s) sin tocar suelo en el que se permite el ajuste de pegado. " +
+                 "Evita que al caer de un salto el personaje se pegue al suelo antes de llegar.")]
+        [SerializeField, Min(0f)] private float groundSnapGraceTime = 0.12f;
+        [Tooltip("Velocidad de caída (m/s) a partir de la cual se aterriza por colisión de la cápsula y no por sondeo.")]
+        [SerializeField, Min(0f)] private float fastFallSpeed = 4f;
 
         private CharacterController _controller;
         private IPlayerInputSource _input;
@@ -26,6 +31,7 @@ namespace Skyfall.Player.Movement
         private Vector3 _planarVelocity;
         private int _groundLayers;
         private float _probeRadius;
+        private float _airTime;
         private bool _grounded;
 
         public float NormalizedMoveSpeed { get; private set; }
@@ -141,9 +147,17 @@ namespace Skyfall.Player.Movement
                 transform.rotation = Quaternion.Slerp(transform.rotation, target, 1f - Mathf.Exp(-profile.rotationSpeed * Time.deltaTime));
             }
 
+            // Tiempo desde que dejó de estar apoyado. El pegado al suelo sólo vale para huecos cortos
+            // (bajar cuestas o escalones), nunca para la caída de un salto.
+            _airTime = _grounded ? 0f : _airTime + Time.deltaTime;
+
             // Mientras sube (salto) no se considera apoyado: si no, el sondeo anularía el salto.
             bool canBeGrounded = _verticalSpeed <= 0.01f;
-            bool grounded = canBeGrounded && (ProbeGround(groundProbeDistance, out _) || _controller.isGrounded);
+            // En caída rápida el aterrizaje lo resuelve la colisión de la cápsula: frenar por sondeo
+            // dejaría al personaje flotando unos centímetros antes de tocar el suelo.
+            bool canProbe = _grounded || _verticalSpeed > -fastFallSpeed;
+            bool grounded = canBeGrounded && canProbe
+                && (ProbeGround(groundProbeDistance, out _) || _controller.isGrounded);
             bool jumped = false;
             if (grounded)
             {
@@ -162,10 +176,17 @@ namespace Skyfall.Player.Movement
             }
 
             CollisionFlags flags = _controller.Move((_planarVelocity + Vector3.up * _verticalSpeed) * Time.deltaTime);
-            if ((flags & CollisionFlags.Below) != 0) grounded = true;
+            if ((flags & CollisionFlags.Below) != 0)
+            {
+                grounded = true;
+                if (_verticalSpeed < -profile.groundStickForce) _verticalSpeed = -profile.groundStickForce;
+            }
 
             // Al bajar pendientes o escalones, pega al personaje al suelo para no "flotar" ni vibrar.
-            if (!grounded && !jumped && _verticalSpeed <= 0f && ProbeGround(groundSnapDistance, out RaycastHit snapHit))
+            // Sólo se permite en huecos cortos: al aterrizar de un salto el ajuste llegaba a bajar
+            // al personaje hasta 0,45 m de golpe en un frame (se veía como un teletransporte).
+            if (!grounded && !jumped && _airTime <= groundSnapGraceTime && _verticalSpeed <= 0f
+                && ProbeGround(groundSnapDistance, out RaycastHit snapHit))
             {
                 float gap = Mathf.Max(0f, snapHit.distance - _probeRadius);
                 if (gap > 0.001f)
