@@ -33,8 +33,9 @@ namespace Skyfall.UI
             var scaler = canvasGo.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(ReferenceWidth, ReferenceHeight);
-            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-            scaler.matchWidthOrHeight = 0.5f;
+            // Expand escala por el eje más restrictivo: el diseño completo de 1920x1080
+            // siempre cabe, sea cual sea la relación de aspecto de la ventana.
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
 
             view.Canvas = canvas;
             view.Scaler = scaler;
@@ -116,52 +117,61 @@ namespace Skyfall.UI
             view.MainPanel = panel;
             view.MainGroup = group;
 
-            var eyebrow = CreateLabel(panel, "Eyebrow", "ATLAS PRIME   //   PROTOCOLO DE SUPERVIVENCIA",
+            // El contenido vive en un rect de tamaño fijo y se escala para caber en el panel.
+            var content = CreateRect(panel, "Content");
+            content.anchorMin = new Vector2(0f, 1f);
+            content.anchorMax = new Vector2(0f, 1f);
+            content.pivot = new Vector2(0f, 1f);
+            content.anchoredPosition = Vector2.zero;
+            content.sizeDelta = new Vector2(620f, 896f);
+            panel.gameObject.AddComponent<PanelFit>().Configure(content, new Vector2(640f, 900f));
+
+            var eyebrow = CreateLabel(content, "Eyebrow", "ATLAS PRIME   //   PROTOCOLO DE SUPERVIVENCIA",
                 13, UITheme.TextMuted, TextAnchor.MiddleLeft, FontStyle.Bold);
             Place(eyebrow.rectTransform, 0f, 0f, 600f, 20f);
             eyebrow.color = UITheme.TextMuted;
 
-            var accent = CreateImage(panel, "Accent", UITheme.White, UITheme.Aether);
+            var accent = CreateImage(content, "Accent", UITheme.White, UITheme.Aether);
             Place(accent.rectTransform, 0f, 28f, 64f, 2f);
 
-            var title = CreateLabel(panel, "Title", "SKYFALL", 88, UITheme.TextPrimary,
+            var title = CreateLabel(content, "Title", "SKYFALL", 88, UITheme.TextPrimary,
                 TextAnchor.UpperLeft, FontStyle.Bold);
             Place(title.rectTransform, 0f, 44f, 600f, 96f);
 
-            var titleAccent = CreateLabel(panel, "Title Accent", "PROTOCOL", 88, UITheme.Aether,
+            var titleAccent = CreateLabel(content, "Title Accent", "PROTOCOL", 88, UITheme.Aether,
                 TextAnchor.UpperLeft, FontStyle.Bold);
             Place(titleAccent.rectTransform, 0f, 132f, 600f, 96f);
 
-            var tagline = CreateLabel(panel, "Tagline",
+            var tagline = CreateLabel(content, "Tagline",
                 "Survival cooperativo de colonización aérea en un planeta roto en miles de islas flotantes.",
                 18, UITheme.TextPrimary.WithAlpha(0.8f), TextAnchor.UpperLeft);
             tagline.lineSpacing = 1.15f;
             Place(tagline.rectTransform, 0f, 252f, 540f, 64f);
 
-            var divider = CreateImage(panel, "Divider", UITheme.White, UITheme.Line);
+            var divider = CreateImage(content, "Divider", UITheme.White, UITheme.Line);
             Place(divider.rectTransform, 0f, 344f, 540f, 1f);
 
-            view.ContinueButton = MenuButton(panel, "01", "CONTINUAR", 374f);
-            view.NewGameButton = MenuButton(panel, "02", "NUEVA EXPEDICIÓN", 444f);
-            view.CoopButton = MenuButton(panel, "03", "COOPERATIVO", 514f);
-            view.SettingsButton = MenuButton(panel, "04", "AJUSTES", 584f);
-            view.CreditsButton = MenuButton(panel, "05", "CRÉDITOS", 654f);
-            view.QuitButton = MenuButton(panel, "06", "SALIR", 724f);
+            view.ContinueButton = MenuButton(content, "01", "CONTINUAR", 374f);
+            view.NewGameButton = MenuButton(content, "02", "NUEVA EXPEDICIÓN", 444f);
+            view.CoopButton = MenuButton(content, "03", "COOPERATIVO", 514f);
+            view.SettingsButton = MenuButton(content, "04", "AJUSTES", 584f);
+            view.CreditsButton = MenuButton(content, "05", "CRÉDITOS", 654f);
+            view.QuitButton = MenuButton(content, "06", "SALIR", 724f);
             view.NavigationButtons = new[]
             {
                 view.ContinueButton, view.NewGameButton, view.CoopButton,
                 view.SettingsButton, view.CreditsButton, view.QuitButton
             };
 
-            view.StatusText = CreateLabel(panel, "Status", "SIN EXPEDICIÓN PREVIA", 13, UITheme.Gold,
+            view.StatusText = CreateLabel(content, "Status", "SIN EXPEDICIÓN PREVIA", 13, UITheme.Gold,
                 TextAnchor.MiddleLeft);
             Place(view.StatusText.rectTransform, 0f, 818f, 540f, 20f);
 
-            view.VersionText = CreateLabel(panel, "Version", "v0.1.0  ·  MVP EXPO", 12, UITheme.TextMuted,
+            view.VersionText = CreateLabel(content, "Version", "v0.1.0  ·  MVP EXPO", 12, UITheme.TextMuted,
                 TextAnchor.MiddleLeft);
             Place(view.VersionText.rectTransform, 0f, 844f, 540f, 18f);
 
-            var build = CreateLabel(panel, "Build", "UNITY 6.5  ·  URP 17.5", 10, UITheme.TextMuted.WithAlpha(0.6f),
+            var build = CreateLabel(content, "Build", "UNITY 6.5  ·  URP 17.5", 10, UITheme.TextMuted.WithAlpha(0.6f),
                 TextAnchor.MiddleLeft);
             Place(build.rectTransform, 0f, 866f, 540f, 16f);
         }
@@ -290,7 +300,12 @@ namespace Skyfall.UI
             group.blocksRaycasts = false;
 
             content = CreateRect(panel, "Content");
-            Stretch(content, 46f, 46f, 42f, 36f);
+            content.anchorMin = new Vector2(0f, 1f);
+            content.anchorMax = new Vector2(0f, 1f);
+            content.pivot = new Vector2(0f, 1f);
+            content.anchoredPosition = new Vector2(46f, -42f);
+            content.sizeDelta = new Vector2(688f, 700f);
+            panel.gameObject.AddComponent<PanelFit>().Configure(content, new Vector2(780f, 778f));
 
             var header = CreateLabel(content, "Title", title, 32, UITheme.TextPrimary, TextAnchor.UpperLeft,
                 FontStyle.Bold);
