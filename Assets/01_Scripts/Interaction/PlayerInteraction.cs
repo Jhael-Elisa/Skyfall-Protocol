@@ -67,7 +67,7 @@ namespace Skyfall.Interaction
 
             SetCurrent(target);
 
-            if (CurrentItem != null && _input != null && _input.InteractPressed)
+            if (CurrentItem != null && CurrentItem.Pickable && _input != null && _input.InteractPressed)
                 PickUp(CurrentItem);
         }
 
@@ -77,7 +77,7 @@ namespace Skyfall.Interaction
             CurrentItem = item;
 
             if (_prompt == null) return;
-            if (item != null) _prompt.Show(item.ItemName);
+            if (item != null) _prompt.Show(item.ItemName, item.Pickable);
             else _prompt.Hide();
         }
 

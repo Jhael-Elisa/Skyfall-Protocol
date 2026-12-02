@@ -79,11 +79,13 @@ namespace Skyfall.Interaction
             return ui;
         }
 
-        public void Show(string itemName)
+        public void Show(string itemName, bool pickable = true)
         {
             if (_label == null) return;
             string accent = ColorUtility.ToHtmlStringRGB(UITheme.Aether);
-            _label.text = $"<color=#{accent}>[E]</color>  {itemName}";
+            _label.text = pickable
+                ? $"<color=#{accent}>[E]</color>  {itemName}"
+                : itemName;
             _toastTimer = 0f;
             SetVisible(true);
         }
