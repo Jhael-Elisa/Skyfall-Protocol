@@ -356,7 +356,13 @@ MonoBehaviour:
   groundProbe: 30
   groundOffset: 0
   maxStepDown: 1.5
-  maxStepUp: 1
+  maxStepUp: 0.35
+  maxSlope: 9
+  flatLookAhead: 2.5
+  sleepWhenUnseen: 1
+  detectionRadius: 45
+  visibleDistance: 90
+  activationCheckInterval: 0.5
 --- !u!114 &2014165851367171746
 MonoBehaviour:
   m_ObjectHideFlags: 0

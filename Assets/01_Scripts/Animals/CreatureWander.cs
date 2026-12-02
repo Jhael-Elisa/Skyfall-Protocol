@@ -6,7 +6,9 @@ namespace Skyfall.Animals
     /// IA de paseo simple, basada en la del tutorial: el animal espera, elige una dirección al
     /// azar entre adelante, izquierda, derecha y atrás, camina durante un tiempo aleatorio y se
     /// detiene de nuevo. Incorpora lo que al script original le faltaba: se pega al terreno, gira
-    /// con suavidad, no camina hacia un precipicio y no se aleja de su zona de paseo.
+    /// con suavidad, no camina hacia un precipicio, solo se mueve por piso llano y no se aleja de
+    /// su zona de paseo. Además se duerme cuando el jugador está lejos y no lo ve, para que decenas
+    /// de animales repartidos por el mundo no consuman CPU.
     ///
     /// Puede controlar tres tipos de Animator:
     /// <list type="bullet">
@@ -63,7 +65,21 @@ namespace Skyfall.Animals
         [Tooltip("Desnivel máximo (metros) que acepta delante para seguir caminando.")]
         [SerializeField, Min(0.1f)] private float maxStepDown = 1.5f;
         [Tooltip("Desnivel máximo (metros) que puede subir de golpe; evita escalar paredes.")]
-        [SerializeField, Min(0.1f)] private float maxStepUp = 1f;
+        [SerializeField, Min(0.1f)] private float maxStepUp = 0.35f;
+        [Tooltip("Pendiente máxima (grados) del terreno por el que se mueve. Solo piso llano.")]
+        [SerializeField, Range(1f, 45f)] private float maxSlope = 9f;
+        [Tooltip("Distancia a la que comprueba que el suelo sigue siendo llano antes de avanzar.")]
+        [SerializeField, Min(1f)] private float flatLookAhead = 2.5f;
+
+        [Header("Rendimiento")]
+        [Tooltip("Si está activo, el animal se congela cuando el jugador está lejos y no lo ve.")]
+        [SerializeField] private bool sleepWhenUnseen = true;
+        [Tooltip("Distancia a la que el animal se activa aunque el jugador no lo vea.")]
+        [SerializeField, Min(5f)] private float detectionRadius = 45f;
+        [Tooltip("Distancia máxima a la que se activa por estar dentro de la cámara.")]
+        [SerializeField, Min(10f)] private float visibleDistance = 90f;
+        [Tooltip("Cada cuántos segundos revisa si debe dormir o despertar.")]
+        [SerializeField, Min(0.1f)] private float activationCheckInterval = 0.5f;
 
         private Animator animator;
         private Vector3 home;
@@ -77,8 +93,16 @@ namespace Skyfall.Animals
         private int verticalHash;
         private int ithappyStateHash;
 
+        private Camera playerCamera;
+        private AnimatorCullingMode awakeCulling;
+        private float nextActivationCheck;
+        private bool active = true;
+
         /// <summary>El animal está caminando en este momento.</summary>
         public bool IsWalking => state == State.Walking;
+
+        /// <summary>El animal está despierto (se mueve y anima).</summary>
+        public bool IsActive => active;
 
         /// <summary>Ajusta los valores base desde código (colocación desde el editor).</summary>
         public void Configure(AnimationMode mode, float speed, float leash)
@@ -99,6 +123,8 @@ namespace Skyfall.Animals
             speedHash = Animator.StringToHash(speedParameter);
             verticalHash = Animator.StringToHash(ithappyVerticalParameter);
             ithappyStateHash = Animator.StringToHash(ithappyStateParameter);
+
+            if (animator != null) awakeCulling = animator.cullingMode;
         }
 
         private void Start()
@@ -106,10 +132,16 @@ namespace Skyfall.Animals
             SnapToGround();
             home = transform.position;
             EnterWait();
+
+            // Reparte las comprobaciones de activación entre fotogramas para que decenas de
+            // animales no despierten a la vez en el mismo instante.
+            nextActivationCheck = Time.time + Random.Range(0f, activationCheckInterval);
         }
 
         private void Update()
         {
+            if (sleepWhenUnseen && !EvaluateActivation()) return;
+
             // Un parón largo del editor no debe teletransportar al animal varios metros.
             float deltaTime = Mathf.Min(Time.deltaTime, 0.25f);
             if (deltaTime <= 0f) return;
@@ -162,13 +194,75 @@ namespace Skyfall.Animals
             if (stateTimer <= 0f) EnterWait();
         }
 
+        /// <summary>
+        /// Decide si el animal debe estar despierto. Se activa si el jugador está cerca o si el
+        /// animal entra en la cámara a una distancia razonable. La comprobación no se hace cada
+        /// fotograma, sino cada <see cref="activationCheckInterval"/> segundos.
+        /// </summary>
+        private bool EvaluateActivation()
+        {
+            if (Time.time < nextActivationCheck) return active;
+            nextActivationCheck = Time.time + activationCheckInterval;
+
+            if (playerCamera == null) playerCamera = Camera.main;
+
+            bool shouldBeActive;
+            if (playerCamera == null)
+            {
+                shouldBeActive = true;
+            }
+            else
+            {
+                Vector3 eye = playerCamera.transform.position;
+                float distance = (transform.position - eye).magnitude;
+                shouldBeActive = distance <= detectionRadius;
+
+                if (!shouldBeActive && distance <= visibleDistance)
+                    shouldBeActive = IsInsideView(eye);
+            }
+
+            if (shouldBeActive != active) SetActive(shouldBeActive);
+            return active;
+        }
+
+        private bool IsInsideView(Vector3 eye)
+        {
+            // Punto a media altura del animal: es más rápido y fiable que usar los bounds del
+            // SkinnedMeshRenderer, que en el primer fotograma todavía no son correctos.
+            Vector3 point = transform.position + Vector3.up * 0.8f;
+            Vector3 toCreature = point - eye;
+            if (Vector3.Dot(playerCamera.transform.forward, toCreature) <= 0f) return false;
+
+            Vector3 viewport = playerCamera.WorldToViewportPoint(point);
+            const float margin = 0.15f;
+            return viewport.z > 0f &&
+                   viewport.x >= -margin && viewport.x <= 1f + margin &&
+                   viewport.y >= -margin && viewport.y <= 1f + margin;
+        }
+
+        private void SetActive(bool value)
+        {
+            active = value;
+            if (animator == null) return;
+
+            // Dormido: Unity deja de evaluar el Animator por completo (CullCompletely).
+            animator.cullingMode = value ? awakeCulling : AnimatorCullingMode.CullCompletely;
+
+            if (!value)
+            {
+                // Congela en pose de espera para que al despertar no aparezca a medio paso.
+                smoothSpeed = 0f;
+                state = State.Waiting;
+                ApplyAnimation();
+            }
+        }
+
         private void EnterWait()
         {
             state = State.Waiting;
             stateTimer = Random.Range(waitDuration.x, waitDuration.y);
             ApplyAnimation();
         }
-
         private void EnterWalk()
         {
             state = State.Walking;
@@ -227,9 +321,10 @@ namespace Skyfall.Animals
         }
 
         /// <summary>
-        /// Comprueba que delante hay suelo y que el desnivel es transitable. Se compara la altura
-        /// real del impacto, no la normal del terreno: las normales de la malla de terreno dan
-        /// pendientes falsas y dejaban a los animales clavados en cuestas suaves.
+        /// Comprueba que delante hay suelo, que el desnivel inmediato es transitable y que el
+        /// terreno sigue siendo llano hasta <see cref="flatLookAhead"/> metros. Se compara la
+        /// altura real del impacto, no la normal del terreno: las normales de la malla de terreno
+        /// dan pendientes falsas y dejaban a los animales clavados en cuestas suaves.
         /// </summary>
         private bool HasGroundAhead()
         {
@@ -237,7 +332,15 @@ namespace Skyfall.Animals
             if (!TryGetGround(ahead, out RaycastHit hit)) return false;
 
             float step = hit.point.y - transform.position.y;
-            return step <= maxStepUp && step >= -maxStepDown;
+            if (step > maxStepUp || step < -maxStepDown) return false;
+
+            // Vista larga: no basta con que el siguiente paso sea válido, el terreno debe seguir
+            // siendo llano. Así no se suben a las colinas aunque el primer tramo sea suave.
+            Vector3 far = transform.position + transform.forward * flatLookAhead;
+            if (!TryGetGround(far, out RaycastHit farHit)) return false;
+
+            float allowedRise = Mathf.Tan(maxSlope * Mathf.Deg2Rad) * flatLookAhead + 0.05f;
+            return Mathf.Abs(farHit.point.y - transform.position.y) <= allowedRise;
         }
 
         /// <summary>
