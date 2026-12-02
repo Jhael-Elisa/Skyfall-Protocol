@@ -278,6 +278,10 @@ namespace Skyfall.EditorTools
                     instance.transform.rotation = Quaternion.Euler(0f, UnityEngine.Random.Range(0f, 360f), 0f);
                     instance.transform.localScale = prefab.transform.localScale * spec.Scale;
 
+                    // El pivote de los prefabs no está en la base: se apoya la caja de render
+                    // sobre el terreno para que el objeto no quede flotando.
+                    AlignToGround(instance, spot.y);
+
                     if (spec.TintBerry) ApplyMaterial(instance, berryMaterial);
 
                     var interactable = instance.GetComponent<InteractableItem>();
@@ -333,6 +337,45 @@ namespace Skyfall.EditorTools
                 renderer.sharedMaterial = material;
         }
 
+        /// <summary>
+        /// Desplaza el objeto para que la parte baja de su geometría quede justo sobre el
+        /// terreno. El pivote del prefab puede estar en el centro o en un lateral, así que
+        /// usar la caja de render evita que las setas, bayas o troncos floten.
+        /// </summary>
+        private static void AlignToGround(GameObject instance, float groundY)
+        {
+            if (!TryGetWorldBounds(instance, out Bounds bounds)) return;
+
+            float delta = groundY + 0.02f - bounds.min.y;
+            if (Mathf.Abs(delta) > 0.005f)
+                instance.transform.position += Vector3.up * delta;
+        }
+
+        private static bool TryGetWorldBounds(GameObject instance, out Bounds bounds)
+        {
+            Renderer[] renderers = instance.GetComponentsInChildren<Renderer>(true);
+            bounds = default;
+            bool found = false;
+
+            foreach (Renderer renderer in renderers)
+            {
+                if (renderer is ParticleSystemRenderer) continue;
+                if (!renderer.enabled || !renderer.gameObject.activeInHierarchy) continue;
+
+                if (!found)
+                {
+                    bounds = renderer.bounds;
+                    found = true;
+                }
+                else
+                {
+                    bounds.Encapsulate(renderer.bounds);
+                }
+            }
+
+            return found;
+        }
+
         private static void DestroyTemplate(Scene scene, string templateName)
         {
             if (string.IsNullOrEmpty(templateName)) return;
@@ -364,7 +407,7 @@ namespace Skyfall.EditorTools
                 if (IsTooClose(placed, x, z, NodeSpacing)) continue;
                 if (IsBlocked(new Vector3(x, 0f, z))) continue;
 
-                point = new Vector3(x, SampleWorldHeight(terrain, x, z) + 0.3f, z);
+                point = new Vector3(x, SampleWorldHeight(terrain, x, z), z);
                 return true;
             }
 
