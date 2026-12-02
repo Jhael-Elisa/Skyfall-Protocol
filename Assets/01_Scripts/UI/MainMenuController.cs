@@ -1,5 +1,6 @@
 using System.Collections;
 using Skyfall.Core;
+using Skyfall.Survival;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -24,7 +25,7 @@ namespace Skyfall.UI
             Coop
         }
 
-        [SerializeField] private string gameplaySceneName = "BiomeNature";
+        [SerializeField] private string gameplaySceneName = "Valle del Refugio";
         [SerializeField] private float fadeDuration = 0.22f;
 
         private MainMenuView view;
@@ -43,7 +44,7 @@ namespace Skyfall.UI
             SyncSettings();
 
             view.SetVersion("v" + Application.version + "  ·  MVP EXPO");
-            view.SetContinueAvailable(GameSettings.HasSave);
+            view.SetContinueAvailable(GameSettings.HasSave && SaveSystem.Exists);
             UpdateMainStatus();
             ApplySavedScale();
         }
@@ -65,7 +66,7 @@ namespace Skyfall.UI
         private IEnumerator SelectFirstButton()
         {
             yield return null;
-            Button first = GameSettings.HasSave ? view.ContinueButton : view.NewGameButton;
+            Button first = GameSettings.HasSave && SaveSystem.Exists ? view.ContinueButton : view.NewGameButton;
             EventSystem.current.SetSelectedGameObject(first.gameObject);
         }
 
@@ -152,7 +153,7 @@ namespace Skyfall.UI
 
         private void UpdateMainStatus()
         {
-            if (GameSettings.HasSave)
+            if (GameSettings.HasSave && SaveSystem.Exists)
                 view.SetStatus("EXPEDICIÓN DISPONIBLE", UITheme.Aether);
             else
                 view.SetStatus("SIN EXPEDICIÓN PREVIA", UITheme.Gold);
@@ -164,6 +165,7 @@ namespace Skyfall.UI
                 return;
 
             GameSettings.MarkExpeditionStarted();
+            SaveSystem.Delete();
             StartCoroutine(LoadGameplay());
         }
 
@@ -172,12 +174,13 @@ namespace Skyfall.UI
             if (transitioning)
                 return;
 
-            if (!GameSettings.HasSave)
+            if (!GameSettings.HasSave || !SaveSystem.Exists)
             {
                 view.SetStatus("SIN EXPEDICIÓN GUARDADA", UITheme.Gold);
                 return;
             }
 
+            GameSettings.RequestContinue();
             StartCoroutine(LoadGameplay());
         }
 
@@ -211,7 +214,7 @@ namespace Skyfall.UI
         {
             foreach (Button button in view.NavigationButtons)
                 button.interactable = interactable;
-            view.SetContinueAvailable(interactable && GameSettings.HasSave);
+            view.SetContinueAvailable(interactable && GameSettings.HasSave && SaveSystem.Exists);
         }
 
         private void OpenPanel(Panel panel)

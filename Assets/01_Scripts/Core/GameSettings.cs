@@ -67,11 +67,52 @@ namespace Skyfall.Core
             set => PlayerPrefs.SetInt(ReduceFlashesKey, value ? 1 : 0);
         }
 
+        private static bool loadSaveRequested;
+
         public static bool HasSave => PlayerPrefs.GetInt(SaveExistsKey, 0) == 1;
 
+        /// <summary>
+        /// La escena de juego solo carga la partida si el menú pidió "Continuar"; al entrar
+        /// directamente en Play desde el editor se empieza limpio.
+        /// </summary>
+        public static bool LoadSaveRequested => loadSaveRequested;
+
+        public static void RequestContinue()
+        {
+            loadSaveRequested = true;
+        }
+
+        public static bool ConsumeLoadRequest()
+        {
+            bool requested = loadSaveRequested;
+            loadSaveRequested = false;
+            return requested;
+        }
+
+        /// <summary>Marca el inicio de una expedición nueva: todavía no hay nada guardado.</summary>
         public static void MarkExpeditionStarted()
         {
+            loadSaveRequested = false;
+            PlayerPrefs.SetInt(SaveExistsKey, 0);
+            PlayerPrefs.Save();
+        }
+
+        public static void StartFreshSession()
+        {
+            loadSaveRequested = false;
+        }
+
+        /// <summary>El juego ya tiene una partida guardada que se puede continuar.</summary>
+        public static void MarkSaveAvailable()
+        {
             PlayerPrefs.SetInt(SaveExistsKey, 1);
+            PlayerPrefs.Save();
+        }
+
+        public static void ClearSave()
+        {
+            loadSaveRequested = false;
+            PlayerPrefs.DeleteKey(SaveExistsKey);
             PlayerPrefs.Save();
         }
 

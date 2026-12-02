@@ -1,4 +1,5 @@
 using System;
+using Skyfall.Core;
 using Skyfall.Player.Input;
 using UnityEngine;
 
@@ -50,6 +51,12 @@ namespace Skyfall.Interaction
 
         private void Update()
         {
+            if (GameUIState.BlocksGameplay)
+            {
+                SetCurrent(null);
+                return;
+            }
+
             if (rayOrigin == null)
             {
                 if (Camera.main != null) rayOrigin = Camera.main.transform;
@@ -89,7 +96,7 @@ namespace Skyfall.Interaction
             if (_prompt != null) _prompt.Toast($"Recogido: {item.ItemName}");
 
             if (item.DestroyOnPickup) Destroy(item.gameObject);
-            else item.gameObject.SetActive(false);
+            else if (item.DeactivateOnPickup) item.gameObject.SetActive(false);
         }
     }
 }

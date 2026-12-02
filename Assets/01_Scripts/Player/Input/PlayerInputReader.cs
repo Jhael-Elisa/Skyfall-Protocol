@@ -1,3 +1,4 @@
+using Skyfall.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -14,6 +15,7 @@ namespace Skyfall.Player.Input
         public bool DivePressed { get; private set; }
         public bool InteractPressed { get; private set; }
         public bool ToggleViewPressed { get; private set; }
+        public int HotbarPressed { get; private set; }
 
         private void Update()
         {
@@ -21,13 +23,14 @@ namespace Skyfall.Player.Input
             var mouse = Mouse.current;
             if (keyboard == null)
             {
-                Move = Vector2.zero;
-                Look = Vector2.zero;
-                SprintHeld = false;
-                JumpPressed = false;
-                DivePressed = false;
-                InteractPressed = false;
-                ToggleViewPressed = false;
+                Clear();
+                return;
+            }
+
+            // Con un panel abierto (pausa, mochila, muerte) el personaje no debe moverse.
+            if (GameUIState.BlocksGameplay)
+            {
+                Clear();
                 return;
             }
 
@@ -41,8 +44,24 @@ namespace Skyfall.Player.Input
             InteractPressed = keyboard.eKey.wasPressedThisFrame;
             ToggleViewPressed = keyboard.vKey.wasPressedThisFrame;
 
-            if (keyboard.escapeKey.wasPressedThisFrame)
-                Cursor.lockState = Cursor.lockState == CursorLockMode.Locked ? CursorLockMode.None : CursorLockMode.Locked;
+            HotbarPressed = 0;
+            if (keyboard.digit1Key.wasPressedThisFrame) HotbarPressed = 1;
+            else if (keyboard.digit2Key.wasPressedThisFrame) HotbarPressed = 2;
+            else if (keyboard.digit3Key.wasPressedThisFrame) HotbarPressed = 3;
+            else if (keyboard.digit4Key.wasPressedThisFrame) HotbarPressed = 4;
+            else if (keyboard.digit5Key.wasPressedThisFrame) HotbarPressed = 5;
+        }
+
+        private void Clear()
+        {
+            Move = Vector2.zero;
+            Look = Vector2.zero;
+            SprintHeld = false;
+            JumpPressed = false;
+            DivePressed = false;
+            InteractPressed = false;
+            ToggleViewPressed = false;
+            HotbarPressed = 0;
         }
     }
 }

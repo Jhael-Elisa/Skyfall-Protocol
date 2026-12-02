@@ -1,8 +1,8 @@
 # SKYFALL PROTOCOL — Checklist de producción
 
-**Fecha:** 29 de octubre de 2026  
+**Fecha:** 1 de diciembre de 2026  
 **Base:** GDD del proyecto y estado actual del repositorio Unity  
-**Estado global:** Concepto y alcance documentados; implementación de juego pendiente.
+**Estado global:** Prototipo jugable en el Valle del Refugio (movimiento, cámara, fauna y bucle de supervivencia); cooperativo, combate y construcción pendientes.
 
 ## Cómo leer el estado
 
@@ -10,7 +10,7 @@
 - **[ ] Pendiente:** falta decidir, producir, integrar o verificar.
 - **[~] Parcial:** hay una base o definición incompleta, pero todavía no es una entrega jugable.
 
-> Este checklist separa el estado del diseño del estado del proyecto. El repositorio está en etapa de plantilla Unity: contiene la escena de muestra, ajustes URP y paquetes base, pero no se encontraron sistemas, assets ni escenas de Skyfall implementados.
+> Este checklist separa el estado del diseño del estado del proyecto. El repositorio ya contiene una escena jugable (Valle del Refugio) con movimiento, cámara, animaciones, fauna y un primer bucle de supervivencia con inventario, HUD y guardado. Sigue sin haber combate, construcción, cooperativo ni build verificada fuera del editor.
 
 ## 1. Dirección del proyecto y preproducción
 
@@ -29,23 +29,23 @@
 
 ### Movimiento y cámara
 
-- [ ] Cámara y perspectiva definitivas (propuesta inicial: tercera persona).
-- [ ] Caminar, correr, saltar, caer y aterrizar.
+- [~] Cámara y perspectiva definitivas (tercera persona con cambio a primera persona con V).
+- [x] Caminar, correr, saltar, caer, aterrizar y deslizarse.
 - [ ] Movimiento aéreo y lectura de distancia/altura.
 - [ ] Planeador: despliegue, planeo, dirección, aterrizaje y recuperación.
-- [ ] Interacción contextual con recursos, estaciones, puertas y objetos.
-- [ ] Controles de teclado/mouse y mando; reasignación básica.
+- [x] Interacción contextual con recursos, estaciones, puertas y objetos.
+- [x] Controles de teclado/mouse (reasignación pendiente).
 - [ ] Acciones de grupo y señales rápidas.
-- [ ] Respawn, rescate y recuperación después de una caída.
+- [x] Respawn, rescate y recuperación después de una caída (sin caída al vacío todavía).
 
 ### Loop de juego
 
 - [x] Loop definido: preparar → viajar → explorar/recoger → gestionar peligro → regresar → fabricar/construir → ampliar alcance.
 - [ ] Tutorial jugable en Isla Refugio.
-- [ ] Objetivo principal visible durante la demo.
+- [x] Objetivo principal visible durante la demo (recolectar madera y piedra, sobrevivir).
 - [ ] Rutas y recompensas que conecten las cuatro zonas.
 - [ ] Puntos de interés, hallazgos y objetivos secundarios.
-- [ ] Cierre claro de la demo y opción de reiniciar la partida.
+- [x] Cierre claro de la demo y opción de reiniciar la partida (pausa → menú y nueva expedición).
 
 ## 3. Combate, armas y equipo
 
@@ -69,15 +69,15 @@ El GDD establece el combate cooperativo y las familias de enemigos, pero **no fi
 
 - [x] Recursos base definidos: madera, piedra, fibras vegetales y agua.
 - [x] Recursos regionales definidos: Madera Celeste, Savia Resonante, Polen Energético, Prismas, fragmentos cuánticos, minerales de Resonancia, titanio, obsidiana y materiales corruptos.
-- [ ] Colocar nodos de recursos en las islas del MVP.
-- [ ] Definir cantidad, respawn y herramienta requerida por recurso.
-- [ ] Recoger, soltar, apilar y transferir objetos.
-- [ ] Inventario con capacidad y categorías.
-- [ ] Mostrar icono, nombre, cantidad, rareza y descripción.
+- [x] Colocar nodos de recursos en las islas del MVP (60 nodos en el Valle del Refugio).
+- [x] Definir cantidad, respawn y herramienta requerida por recurso (madera, piedra, manzana, seta y baya; 80-170 s de reaparición).
+- [x] Recoger, soltar, apilar y transferir objetos (recoger y apilar; soltar/transferir pendientes).
+- [x] Inventario con capacidad y categorías (20 ranuras, 5 en barra rápida).
+- [x] Mostrar icono, nombre, cantidad, rareza y descripción (nombre, color y cantidad; iconos e info ampliada pendientes).
 - [ ] Estaciones y recetas de crafteo.
-- [ ] Consumibles de curación y estabilización de Resonancia.
-- [ ] Decidir reglas de pérdida/recuperación de objetos al morir.
-- [ ] Mostrar en HUD recursos recogidos y estado del inventario.
+- [x] Consumibles de curación y estabilización de Resonancia (alimentos básicos; Resonancia pendiente).
+- [ ] Decidir reglas de pérdida/recuperación de objetos al morir (hoy se conserva todo).
+- [x] Mostrar en HUD recursos recogidos y estado del inventario.
 
 ## 5. Construcción y base
 
@@ -111,7 +111,7 @@ El GDD establece el combate cooperativo y las familias de enemigos, pero **no fi
 
 ### Zonas MVP
 
-- [ ] **Isla Refugio:** terreno, puntos de aparición, recursos, ruinas y lugar de construcción.
+- [ ] **Isla Refugio:** terreno, puntos de aparición, recursos, ruinas y lugar de construcción. (El Valle del Refugio ya tiene terreno, inicio, recursos y fauna; falta el lugar de construcción.)
 - [ ] **Bosque Luminar:** árboles/hongos luminosos, Savia Resonante y fauna.
 - [ ] **Región Invertida:** rutas caminables, superficies invertidas y cascadas ascendentes.
 - [ ] **Zona Corrupta:** lenguaje visual del Velo, peligros, recursos y arena del jefe.
@@ -177,15 +177,15 @@ El GDD establece el combate cooperativo y las familias de enemigos, pero **no fi
 
 ## 11. Interfaz, UX y accesibilidad
 
-- [ ] Menú inicial, pausa, opciones y salida.
-- [ ] HUD: salud, Resonancia, herramienta/arma, recursos, rumbo y compañeros.
-- [ ] Inventario, crafteo, construcción, mapa y registro de hallazgos.
-- [ ] Indicadores de objetivo, interacción y recogida.
-- [ ] Avisos comprensibles de tormenta, caída y estado crítico.
-- [ ] Subtítulos y escalado de UI.
-- [ ] Usar iconos/formas además del color para información importante.
-- [ ] Opciones para reducir destellos y sacudida de cámara.
-- [ ] Sensibilidad, inversión de eje y volumen separado.
+- [x] Menú inicial, pausa, opciones y salida.
+- [x] HUD: salud, hambre, sed, recursos, barra rápida y objetivo.
+- [~] Inventario, crafteo, construcción, mapa y registro de hallazgos (mochila sí; el resto pendiente).
+- [x] Indicadores de objetivo, interacción y recogida.
+- [ ] Avisos comprensibles de tormenta, caída y estado crítico (hay aviso de muerte y viñeta de salud baja).
+- [x] Subtítulos y escalado de UI.
+- [~] Usar iconos/formas además del color para información importante (color + etiquetas de texto).
+- [x] Opciones para reducir destellos y sacudida de cámara.
+- [x] Sensibilidad, inversión de eje y volumen separado.
 - [ ] Prueba de onboarding con alguien que no conozca el proyecto.
 
 ## 12. Arte y contenido
@@ -216,16 +216,16 @@ El GDD establece el combate cooperativo y las familias de enemigos, pero **no fi
 ## 14. Técnico, calidad y entrega
 
 - [x] Proyecto Unity 6.5 con URP e Input System instalados.
-- [ ] Crear escenas reales de menú, demo e islas.
-- [ ] Sustituir o retirar la escena de muestra cuando exista una escena de inicio propia.
-- [ ] Crear estructura de carpetas Skyfall en Assets.
-- [ ] Definir convenciones para scripts, prefabs, escenas y datos.
-- [ ] Configurar control de versiones y evitar guardar Library/Temp.
-- [ ] Definir guardado/carga y recuperación de errores.
-- [ ] Resolver avisos y errores de compilación.
+- [x] Crear escenas reales de menú, demo e islas (MainMenu y Valle del Refugio en Build Settings).
+- [x] Sustituir o retirar la escena de muestra cuando exista una escena de inicio propia (el menú carga Valle del Refugio).
+- [x] Crear estructura de carpetas Skyfall en Assets.
+- [x] Definir convenciones para scripts, prefabs, escenas y datos.
+- [x] Configurar control de versiones y evitar guardar Library/Temp.
+- [x] Definir guardado/carga y recuperación de errores (JSON en persistentDataPath, autoguardado cada 30 s).
+- [x] Resolver avisos y errores de compilación.
 - [ ] Probar en una compilación ejecutable, no solo dentro del Editor.
 - [ ] Medir rendimiento en hardware objetivo.
-- [ ] Probar inicio limpio, reinicio y partida completa.
+- [~] Probar inicio limpio, reinicio y partida completa (probado en Play; falta partida completa).
 - [ ] Lista de verificación de la cabina de ExpoGame: mandos, audio, reinicio y modo sin red.
 
 ## 15. Prioridad recomendada
@@ -256,11 +256,13 @@ El GDD establece el combate cooperativo y las familias de enemigos, pero **no fi
 - [x] Proyecto Unity creado y abre con una escena de muestra.
 - [x] URP e Input System están en dependencias del proyecto.
 - [x] GDD consolidado en `Documentation/GDD_Skyfall_Protocol.md`.
-- [ ] No se encontraron scripts de jugabilidad Skyfall.
-- [ ] No se encontraron escenas jugables de Skyfall.
-- [ ] No se encontraron prefabs, modelos ni sonidos de juego Skyfall.
-- [ ] No hay una build jugable ni cooperativo implementado todavía.
+- [x] Scripts propios de jugabilidad en `Assets/01_Scripts` (movimiento, cámara, animación, interacción, fauna, supervivencia y UI).
+- [x] Escena jugable `Valle del Refugio` con menú principal y carga desde Build Settings.
+- [x] Fauna propia con IA de paseo, manadas/familias y activación por visión/distancia.
+- [x] Inventario, salud/hambre/sed, HUD, recursos con respawn, muerte y guardado en JSON.
+- [ ] No hay combate, construcción, planeador, Resonancia ni cooperativo implementados.
+- [ ] No hay una build jugable verificada fuera del editor.
 
 ## 17. Siguiente paso recomendado
 
-Empezar por una **prueba gris de movimiento y planeador**: una Isla Refugio sencilla, una isla de destino cercana y una ruta recuperable. No producir el conjunto completo de armas, biomas y modelos hasta confirmar que viajar entre islas se siente bien.
+Cerrar el vertical slice en local: probar el bucle actual en una **build de Windows**, añadir una fogata/refugio que cure y sirva de punto de guardado, y conectar el crafteo básico (madera + piedra) antes de empezar el planeador y la Resonancia.
