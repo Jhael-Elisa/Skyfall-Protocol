@@ -1468,6 +1468,7 @@ MonoBehaviour:
   speedSmoothTime: 0.3
   waitDuration: {x: 1.5, y: 4.5}
   walkDuration: {x: 2.5, y: 6}
+  homeAnchor: {fileID: 0}
   leashRadius: 6
   returnHomeAt: 0.6
   animationMode: 2

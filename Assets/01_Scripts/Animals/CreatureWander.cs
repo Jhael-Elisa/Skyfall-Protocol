@@ -46,6 +46,8 @@ namespace Skyfall.Animals
         [SerializeField] private Vector2 walkDuration = new Vector2(2.5f, 6f);
 
         [Header("Zona de paseo")]
+        [Tooltip("Centro de la zona de paseo. Si está vacío, se usa la posición inicial del animal.")]
+        [SerializeField] private Transform homeAnchor;
         [Tooltip("Radio alrededor del punto inicial dentro del cual el animal deambula.")]
         [SerializeField, Min(1f)] private float leashRadius = 12f;
         [Tooltip("Fracción del radio a partir de la cual las nuevas direcciones apuntan a casa.")]
@@ -130,7 +132,7 @@ namespace Skyfall.Animals
         private void Start()
         {
             SnapToGround();
-            home = transform.position;
+            home = homeAnchor != null ? homeAnchor.position : transform.position;
             EnterWait();
 
             // Reparte las comprobaciones de activación entre fotogramas para que decenas de

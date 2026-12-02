@@ -15,9 +15,10 @@ namespace Skyfall.EditorTools
 {
     /// <summary>
     /// Crea los prefabs de fauna (conejo blanco + pack Animals FREE) con la IA de paseo
-    /// <see cref="CreatureWander"/> y reparte varias copias de cada especie por todo el terreno
-    /// llano del Valle del Refugio. Es idempotente: vuelve a generar los prefabs y reemplaza el
-    /// grupo "Fauna" de la escena cada vez que se ejecuta.
+    /// <see cref="CreatureWander"/> y reparte manadas, familias y animales solitarios por todo el
+    /// terreno llano del Valle del Refugio. Cada familia mezcla adultos y crías de distinto tamaño.
+    /// Es idempotente: vuelve a generar los prefabs y reemplaza el grupo "Fauna" cada vez que se
+    /// ejecuta.
     /// </summary>
     public static class BuildWildlifeScene
     {
@@ -36,19 +37,19 @@ namespace Skyfall.EditorTools
         private static readonly WildlifeEntry[] Entries =
         {
             new WildlifeEntry("Conejo blanco", "Assets/02_Prefabs/Animals/Conejo/ConejoBlanco.prefab",
-                "Conejo blanco", 8, 13f),
+                "Conejo blanco", "Familia de conejos", 3, 2, 4, 2, 26f, 4.5f),
             new WildlifeEntry("Gallina", "Assets/02_Prefabs/Animals/Gallina/Gallina.prefab",
-                "Gallina", 6, 11f),
+                "Gallina", "Bandada de gallinas", 2, 3, 5, 1, 24f, 4f),
             new WildlifeEntry("Gato", "Assets/02_Prefabs/Animals/Gato/Gato.prefab",
-                "Gato montés", 5, 13f),
+                "Gato montés", "Familia de gatos", 1, 2, 3, 2, 22f, 3.5f),
             new WildlifeEntry("Perro", "Assets/02_Prefabs/Animals/Perro/Perro.prefab",
-                "Perro", 3, 18f),
+                "Perro", "Pareja de perros", 1, 2, 3, 1, 28f, 4f),
             new WildlifeEntry("Ciervo", "Assets/02_Prefabs/Animals/Ciervo/Ciervo.prefab",
-                "Ciervo", 5, 22f),
+                "Ciervo", "Manada de ciervos", 2, 3, 5, 1, 34f, 7f),
             new WildlifeEntry("Caballo", "Assets/02_Prefabs/Animals/Caballo/Caballo.prefab",
-                "Caballo", 2, 26f),
+                "Caballo", "Manada de caballos", 1, 2, 3, 1, 36f, 8f),
             new WildlifeEntry("Tigre", "Assets/02_Prefabs/Animals/Tigre/Tigre.prefab",
-                "Tigre", 2, 26f)
+                "Tigre", "Camada de tigres", 1, 2, 2, 1, 36f, 5f)
         };
 
         [MenuItem("Skyfall/Vida salvaje/Instalar fauna en el Valle del Refugio")]
@@ -232,6 +233,7 @@ namespace Skyfall.EditorTools
             var root = new GameObject(FaunaRootName);
             Vector3 anchor = FindPlayerAnchor(scene);
             var placed = new List<Vector3>();
+            var groupCenters = new List<Vector3>();
             int total = 0;
 
             foreach (WildlifeEntry entry in Entries)
@@ -243,26 +245,76 @@ namespace Skyfall.EditorTools
                     continue;
                 }
 
-                // Una parte de cada especie aparece alrededor del punto de inicio para que el
-                // jugador vea fauna al entrar; el resto se reparte por todo el terreno llano.
-                int nearCount = entry.Count >= 3 ? Mathf.Max(1, entry.Count / 3) : 0;
+                int index = 0;
 
-                for (int i = 0; i < entry.Count; i++)
+                // Manadas y familias: varios individuos alrededor de un mismo punto llano. La
+                // primera de cada especie grande queda cerca del inicio para que se vea al entrar.
+                for (int g = 0; g < entry.Groups; g++)
                 {
-                    if (!TryFindFlatSpot(terrain, placed, entry.Spacing, i < nearCount, anchor,
-                            out Vector3 point))
+                    bool near = g == 0 && entry.Groups >= 2;
+                    if (!TryFindGroupCenter(terrain, groupCenters, entry.GroupSpacing, near, anchor,
+                            out Vector3 center))
                     {
-                        Debug.LogWarning("[Skyfall] No se encontró más suelo llano para " + entry.Name + ".");
+                        if (!near || !TryFindGroupCenter(terrain, groupCenters, entry.GroupSpacing,
+                                false, anchor, out center))
+                        {
+                            Debug.LogWarning("[Skyfall] No se encontró zona llana para " + entry.Name + ".");
+                            continue;
+                        }
+                    }
+
+                    groupCenters.Add(center);
+
+                    var family = new GameObject(entry.FamilyLabel + " " + (g + 1));
+                    family.transform.SetParent(root.transform, false);
+                    family.transform.position = center;
+
+                    int members = UnityEngine.Random.Range(entry.MinPerGroup, entry.MaxPerGroup + 1);
+                    bool[] juveniles = PickJuveniles(members);
+
+                    for (int i = 0; i < members; i++)
+                    {
+                        Vector3 spot;
+                        float growth;
+
+                        if (i == 0)
+                        {
+                            // El primer miembro es un adulto que marca el centro de la familia.
+                            spot = center;
+                            growth = UnityEngine.Random.Range(0.95f, 1.08f);
+                        }
+                        else
+                        {
+                            growth = juveniles[i]
+                                ? UnityEngine.Random.Range(0.5f, 0.72f)
+                                : UnityEngine.Random.Range(0.9f, 1.08f);
+
+                            if (!TryFindMemberSpot(terrain, placed, center, entry.GroupRadius,
+                                    Mathf.Max(1.8f, entry.GroupRadius * 0.4f), out spot))
+                                continue;
+                        }
+
+                        placed.Add(spot);
+                        SpawnAnimal(entry, prefab, scene, family.transform, spot, growth, ++index,
+                            family.transform);
+                        total++;
+                    }
+                }
+
+                // Ejemplares solitarios: mismos controles de suelo y separación, uno por zona.
+                for (int s = 0; s < entry.Solos; s++)
+                {
+                    if (!TryFindGroupCenter(terrain, groupCenters, entry.GroupSpacing, false, anchor,
+                            out Vector3 center))
+                    {
+                        Debug.LogWarning("[Skyfall] No se encontró más zona llana para " + entry.Name + ".");
                         break;
                     }
 
-                    placed.Add(point);
+                    groupCenters.Add(center);
+                    placed.Add(center);
 
-                    var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
-                    instance.name = entry.Name + " " + (i + 1);
-                    instance.transform.position = point;
-                    instance.transform.rotation = Quaternion.Euler(0f, UnityEngine.Random.Range(0f, 360f), 0f);
-                    instance.transform.SetParent(root.transform, true);
+                    SpawnAnimal(entry, prefab, scene, root.transform, center, 1f, ++index, null);
                     total++;
                 }
             }
@@ -270,14 +322,82 @@ namespace Skyfall.EditorTools
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
 
-            Debug.Log("[Skyfall] " + total + " animales colocados sobre suelo llano en " + ScenePath + ".");
+            Debug.Log("[Skyfall] " + total + " animales en " + groupCenters.Count +
+                      " zonas (manadas, familias y solitarios) sobre suelo llano en " + ScenePath + ".");
         }
 
         /// <summary>
-        /// Busca un punto aleatorio sobre piso llano, sin solaparse con otros animales ni quedar
-        /// dentro de una casa, roca o cualquier otro collider que no sea el terreno.
+        /// Decide qué miembros de la familia son crías. Se asegura al menos una por manada
+        /// (si hay más de un animal), para que todas las familias tengan pequeños y grandes.
         /// </summary>
-        private static bool TryFindFlatSpot(Terrain terrain, List<Vector3> placed, float spacing,
+        private static bool[] PickJuveniles(int members)
+        {
+            var juveniles = new bool[members];
+            int maxJuveniles = Mathf.Clamp(members / 2, 1, 2);
+            int count = 0;
+
+            for (int i = 1; i < members && count < maxJuveniles; i++)
+            {
+                if (UnityEngine.Random.value >= 0.55f) continue;
+                juveniles[i] = true;
+                count++;
+            }
+
+            // Toda familia con más de un animal tiene al menos una cría, pero nunca una manada
+            // entera de pequeños: como mucho dos por grupo.
+            if (members > 1 && count == 0) juveniles[members - 1] = true;
+            return juveniles;
+        }
+
+        private static void SpawnAnimal(WildlifeEntry entry, GameObject prefab, Scene scene,
+            Transform parent, Vector3 position, float growth, int index, Transform homeAnchor)
+        {
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
+            bool juvenile = growth < 0.8f;
+
+            instance.name = entry.Name + " " + index + (juvenile ? " (cría)" : string.Empty);
+            instance.transform.position = position;
+            instance.transform.rotation = Quaternion.Euler(0f, UnityEngine.Random.Range(0f, 360f), 0f);
+            instance.transform.SetParent(parent, true);
+            instance.transform.localScale *= growth;
+
+            var wander = instance.GetComponent<CreatureWander>();
+            if (wander != null && homeAnchor != null)
+            {
+                // Toda la familia comparte el centro de la manada como zona de paseo.
+                var serialized = new SerializedObject(wander);
+                SerializedProperty anchor = serialized.FindProperty("homeAnchor");
+                if (anchor != null)
+                {
+                    anchor.objectReferenceValue = homeAnchor;
+                    serialized.ApplyModifiedPropertiesWithoutUndo();
+                }
+            }
+
+            if (juvenile) TuneJuvenile(instance);
+        }
+
+        /// <summary>Las crías caminan más despacio y se alejan menos de su familia.</summary>
+        private static void TuneJuvenile(GameObject instance)
+        {
+            var wander = instance.GetComponent<CreatureWander>();
+            if (wander == null) return;
+
+            var serialized = new SerializedObject(wander);
+            SerializedProperty speed = serialized.FindProperty("walkSpeed");
+            if (speed != null) speed.floatValue *= 0.75f;
+
+            SerializedProperty leash = serialized.FindProperty("leashRadius");
+            if (leash != null) leash.floatValue *= 0.75f;
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>
+        /// Busca el centro de una manada en piso llano y lejos de las demás zonas. Con
+        /// <paramref name="nearAnchor"/> prueba primero alrededor del punto de inicio.
+        /// </summary>
+        private static bool TryFindGroupCenter(Terrain terrain, List<Vector3> centers, float spacing,
             bool nearAnchor, Vector3 anchor, out Vector3 point)
         {
             Vector3 origin = terrain.transform.position;
@@ -289,9 +409,12 @@ namespace Skyfall.EditorTools
                 if (nearAnchor)
                 {
                     float angle = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
-                    float radius = UnityEngine.Random.Range(10f, 60f);
+                    float radius = UnityEngine.Random.Range(12f, 50f);
                     x = anchor.x + Mathf.Cos(angle) * radius;
                     z = anchor.z + Mathf.Sin(angle) * radius;
+
+                    // No bajar a otra altura: la familia debe quedar en el mismo prado.
+                    if (Mathf.Abs(SampleWorldHeight(terrain, x, z) - anchor.y) > 6f) continue;
                 }
                 else
                 {
@@ -301,25 +424,7 @@ namespace Skyfall.EditorTools
 
                 var candidate = new Vector3(x, 0f, z);
                 if (!IsFlatGround(terrain, candidate)) continue;
-
-                if (nearAnchor)
-                {
-                    float dx = x - anchor.x, dz = z - anchor.z;
-                    if (dx * dx + dz * dz < 64f) continue;
-                }
-
-                bool crowded = false;
-                foreach (Vector3 other in placed)
-                {
-                    float dx = x - other.x, dz = z - other.z;
-                    if (dx * dx + dz * dz < spacing * spacing)
-                    {
-                        crowded = true;
-                        break;
-                    }
-                }
-                if (crowded) continue;
-
+                if (IsTooClose(centers, x, z, spacing)) continue;
                 if (IsBlocked(candidate)) continue;
 
                 point = new Vector3(x, SampleWorldHeight(terrain, x, z) + 0.02f, z);
@@ -327,6 +432,41 @@ namespace Skyfall.EditorTools
             }
 
             point = default;
+            return false;
+        }
+
+        /// <summary>Punto para un miembro de la manada, dentro de su radio y sin solaparse.</summary>
+        private static bool TryFindMemberSpot(Terrain terrain, List<Vector3> placed, Vector3 center,
+            float radius, float spacing, out Vector3 point)
+        {
+            for (int attempt = 0; attempt < 160; attempt++)
+            {
+                float angle = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
+                float distance = Mathf.Sqrt(UnityEngine.Random.value) * radius;
+                float x = center.x + Mathf.Cos(angle) * distance;
+                float z = center.z + Mathf.Sin(angle) * distance;
+
+                var candidate = new Vector3(x, 0f, z);
+                if (!IsFlatGround(terrain, candidate)) continue;
+                if (IsTooClose(placed, x, z, spacing)) continue;
+                if (IsBlocked(candidate)) continue;
+
+                point = new Vector3(x, SampleWorldHeight(terrain, x, z) + 0.02f, z);
+                return true;
+            }
+
+            point = default;
+            return false;
+        }
+
+        private static bool IsTooClose(List<Vector3> points, float x, float z, float spacing)
+        {
+            foreach (Vector3 other in points)
+            {
+                float dx = x - other.x, dz = z - other.z;
+                if (dx * dx + dz * dz < spacing * spacing) return true;
+            }
+
             return false;
         }
 
@@ -545,16 +685,27 @@ namespace Skyfall.EditorTools
             public readonly string Name;
             public readonly string PrefabPath;
             public readonly string DisplayName;
-            public readonly int Count;
-            public readonly float Spacing;
+            public readonly string FamilyLabel;
+            public readonly int Groups;
+            public readonly int MinPerGroup;
+            public readonly int MaxPerGroup;
+            public readonly int Solos;
+            public readonly float GroupSpacing;
+            public readonly float GroupRadius;
 
-            public WildlifeEntry(string name, string prefabPath, string displayName, int count, float spacing)
+            public WildlifeEntry(string name, string prefabPath, string displayName, string familyLabel,
+                int groups, int minPerGroup, int maxPerGroup, int solos, float groupSpacing, float groupRadius)
             {
                 Name = name;
                 PrefabPath = prefabPath;
                 DisplayName = displayName;
-                Count = count;
-                Spacing = spacing;
+                FamilyLabel = familyLabel;
+                Groups = groups;
+                MinPerGroup = minPerGroup;
+                MaxPerGroup = maxPerGroup;
+                Solos = solos;
+                GroupSpacing = groupSpacing;
+                GroupRadius = groupRadius;
             }
         }
     }
