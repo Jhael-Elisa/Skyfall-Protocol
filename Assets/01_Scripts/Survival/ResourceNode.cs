@@ -186,7 +186,7 @@ namespace Skyfall.Survival
             if (!TryGetWorldBounds(out Bounds bounds)) return;
             if (!TryGetGroundY(bounds, out float groundY)) return;
 
-            float delta = groundY + 0.02f - bounds.min.y;
+            float delta = groundY - 0.0015f - bounds.min.y;
             if (Mathf.Abs(delta) > 0.01f)
                 transform.position += Vector3.up * delta;
         }

@@ -102,7 +102,7 @@ namespace Skyfall.EditorTools
         {
             new NodeSpec("madera", "Madera", "Pickup_Madera", 16, 1f),
             new NodeSpec("piedra", "Piedra", "Pickup_Piedra", 14, 1f),
-            new NodeSpec("manzana", "Manzana", "Pickup_Manzana", 10, 1f),
+            new NodeSpec("manzana", "Manzana", "Pickup_Manzana", 10, 1.6f),
             new NodeSpec("seta", "Seta", "Pickup_Seta", 10, 1f),
             new NodeSpec("baya", "BayaRocio", "Pickup_Manzana", 10, 0.45f, true)
         };
@@ -346,7 +346,7 @@ namespace Skyfall.EditorTools
         {
             if (!TryGetWorldBounds(instance, out Bounds bounds)) return;
 
-            float delta = groundY + 0.02f - bounds.min.y;
+            float delta = groundY - 0.0015f - bounds.min.y;
             if (Mathf.Abs(delta) > 0.005f)
                 instance.transform.position += Vector3.up * delta;
         }
