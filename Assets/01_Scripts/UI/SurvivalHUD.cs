@@ -64,7 +64,8 @@ namespace Skyfall.UI
             }
 
             var root = new GameObject("SurvivalHUD",
-                typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(SurvivalHUD));
+                typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster),
+                typeof(SurvivalHUD));
 
             var canvas = root.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -638,11 +639,18 @@ namespace Skyfall.UI
 
         private static void EnsureEventSystem()
         {
-            if (EventSystem.current != null) return;
+            EventSystem current = EventSystem.current;
+            if (current == null)
+            {
+                var eventSystem = new GameObject("EventSystem", typeof(EventSystem),
+                    typeof(InputSystemUIInputModule));
+                DontDestroyOnLoad(eventSystem);
+                return;
+            }
 
-            var eventSystem = new GameObject("EventSystem", typeof(EventSystem),
-                typeof(InputSystemUIInputModule));
-            DontDestroyOnLoad(eventSystem);
+            // Un EventSystem sin módulo de entrada deja los botones sin respuesta.
+            if (current.GetComponent<BaseInputModule>() == null)
+                current.gameObject.AddComponent<InputSystemUIInputModule>();
         }
     }
 }
