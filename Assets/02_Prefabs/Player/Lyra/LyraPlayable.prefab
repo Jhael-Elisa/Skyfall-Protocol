@@ -1,0 +1,410 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &261746965835452363
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3673115351667251008}
+  - component: {fileID: 526874318783304851}
+  - component: {fileID: 4209208644505083887}
+  - component: {fileID: 47148482687607680}
+  - component: {fileID: 7137193944575608953}
+  - component: {fileID: 11400001}
+  - component: {fileID: 11400002}
+  - component: {fileID: 11400003}
+  - component: {fileID: 11400004}
+  - component: {fileID: 11400005}
+  - component: {fileID: 11400006}
+  - component: {fileID: 11400007}
+  - component: {fileID: 11400008}
+  m_Layer: 2
+  m_Name: LyraPlayable
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3673115351667251008
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 261746965835452363}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 2242352584410515736}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &526874318783304851
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 261746965835452363}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0599a185e96308d468e5924617e680a0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Skyfall.Player.Input.PlayerInputReader
+--- !u!143 &4209208644505083887
+CharacterController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 261746965835452363}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Height: 2
+  m_Radius: 0.35
+  m_SlopeLimit: 50
+  m_StepOffset: 0.36
+  m_SkinWidth: 0.028
+  m_MinMoveDistance: 0
+  m_Center: {x: 0.005, y: 1, z: 0.045}
+--- !u!114 &47148482687607680
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 261746965835452363}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ec3b9a1f220a484b9e114b4309cf0cf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Skyfall.Player.Movement.PlayerMotor
+  profile: {fileID: 11400000, guid: 3dcd7082788b8964cbde9e2dc176cc29, type: 2}
+  cameraReference: {fileID: 0}
+  inputSourceComponent: {fileID: 526874318783304851}
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  groundProbeDistance: 0.2
+  groundSnapDistance: 0.6
+  maxGroundSlope: 55
+--- !u!114 &7137193944575608953
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 261746965835452363}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d883c2541497fb746a1d5427d359a308, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Skyfall.Interaction.PlayerInteraction
+  rayOrigin: {fileID: 0}
+  interactionRange: 8
+  interactionMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  showDebugRay: 0
+--- !u!114 &11400001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 261746965835452363}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6fa4239e375febc4cacdf03b48af9c5a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Skyfall.Player.Animation.PlayerAnimationDriver
+  motor: {fileID: 47148482687607680}
+  walkNaturalSpeed: 1.536
+  runNaturalSpeed: 5.961
+--- !u!114 &11400002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 261746965835452363}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ecbd2f55bd1dc1f4c99c33ce25c17c6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Skyfall.Player.Animation.PlayerSlideGrounding
+  motor: {fileID: 47148482687607680}
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  groundClearance: 0.023
+  maxCorrection: 0.9
+  response: 14
+  releaseResponse: 32
+--- !u!114 &11400003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 261746965835452363}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ecbd2f55bd1dc1f4c99c33ce25c17c6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Skyfall.Player.Animation.PlayerArmIK
+  motor: {fileID: 47148482687607680}
+  handHalfWidth: 0.16
+  lateralCorrection: 0.75
+  smoothing: 10
+  guideElbows: 1
+  elbowWeight: 0.35
+  elbowBack: 0.15
+  runSwingDamping: 0.4
+  runSwingResponse: 2.5
+--- !u!114 &11400004
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 261746965835452363}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ecbd2f55bd1dc1f4c99c33ce25c17c6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Skyfall.Player.Animation.PlayerFootIK
+  motor: {fileID: 47148482687607680}
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  maxStepHeight: 0.4
+  probeRadius: 0.05
+  plantThreshold: 0.06
+  plantFade: 0.12
+  smoothing: 14
+  maxHipDrop: 0.3
+  rotateFeetToSlope: 1
+  stanceWidth: 0.01
+  stanceResponse: 9
+  torsoLeveling: 0.7
+  maxRunLean: 8
+  headMotionDamping: 0.5
+  headMotionResponse: 2.5
+  hipsStabilization: 0.75
+--- !u!114 &11400005
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 261746965835452363}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d883c2541497fb746a1d5427d359a308, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Skyfall.Player.Animation.PlayerDeathAnimation
+  motor: {fileID: 47148482687607680}
+  impactDuration: 0.12
+  collapseDuration: 0.42
+  fallDuration: 0.55
+  settleDuration: 0.35
+  fallAngle: 90
+  proneClearance: 0.12
+  kneeBuckle: 28
+  armReach: 78
+  impactBounce: 4
+--- !u!114 &11400006
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 261746965835452363}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ec3b9a1f220a484b9e114b4309cf0cf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Skyfall.Survival.Inventory
+--- !u!114 &11400007
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 261746965835452363}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ec3b9a1f220a484b9e114b4309cf0cf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Skyfall.Survival.SurvivalStats
+  maxHealth: 100
+  health: 100
+  maxHunger: 100
+  hunger: 100
+  hungerDrainPerMinute: 3.2
+  maxThirst: 100
+  thirst: 100
+  thirstDrainPerMinute: 4.4
+  exposureDamagePerSecond: 1.6
+--- !u!114 &11400008
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 261746965835452363}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ec3b9a1f220a484b9e114b4309cf0cf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Skyfall.Survival.SurvivalController
+  inventory: {fileID: 11400006}
+  stats: {fileID: 11400007}
+  respawnPoint: {fileID: 0}
+--- !u!1001 &1771276634801483507
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 3673115351667251008}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: b1f8f87281ad90c459f149eddd22d012, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.834
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b1f8f87281ad90c459f149eddd22d012, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.834
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b1f8f87281ad90c459f149eddd22d012, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.834
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b1f8f87281ad90c459f149eddd22d012, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b1f8f87281ad90c459f149eddd22d012, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.0552
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b1f8f87281ad90c459f149eddd22d012, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b1f8f87281ad90c459f149eddd22d012, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b1f8f87281ad90c459f149eddd22d012, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b1f8f87281ad90c459f149eddd22d012, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b1f8f87281ad90c459f149eddd22d012, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b1f8f87281ad90c459f149eddd22d012, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b1f8f87281ad90c459f149eddd22d012, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b1f8f87281ad90c459f149eddd22d012, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: b1f8f87281ad90c459f149eddd22d012, type: 3}
+      propertyPath: m_Name
+      value: Visuals
+      objectReference: {fileID: 0}
+    - target: {fileID: 5866666021909216657, guid: b1f8f87281ad90c459f149eddd22d012, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: 7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d, type: 2}
+    - target: {fileID: 5866666021909216657, guid: b1f8f87281ad90c459f149eddd22d012, type: 3}
+      propertyPath: m_CullingMode
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5866666021909216657, guid: b1f8f87281ad90c459f149eddd22d012, type: 3}
+      propertyPath: m_ApplyRootMotion
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: b1f8f87281ad90c459f149eddd22d012, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4963756741029217619}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: b1f8f87281ad90c459f149eddd22d012, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7944739347232050694}
+  m_SourcePrefab: {fileID: 100100000, guid: b1f8f87281ad90c459f149eddd22d012, type: 3}
+--- !u!1 &1465287703355954082 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: b1f8f87281ad90c459f149eddd22d012, type: 3}
+  m_PrefabInstance: {fileID: 1771276634801483507}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &4963756741029217619
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1465287703355954082}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6fa4239e375febc4cacdf03b48af9c5a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Skyfall.Player.Animation.PlayerAnimationDriver
+  motor: {fileID: 47148482687607680}
+  walkNaturalSpeed: 1.536
+  runNaturalSpeed: 5.961
+--- !u!114 &7944739347232050694
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1465287703355954082}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ecbd2f55bd1dc1f4c99c33ce25c17c6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Skyfall.Player.Animation.PlayerSlideGrounding
+  motor: {fileID: 47148482687607680}
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  groundClearance: 0.023
+  maxCorrection: 0.9
+  response: 14
+  releaseResponse: 32
+--- !u!4 &2242352584410515736 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: b1f8f87281ad90c459f149eddd22d012, type: 3}
+  m_PrefabInstance: {fileID: 1771276634801483507}
+  m_PrefabAsset: {fileID: 0}
