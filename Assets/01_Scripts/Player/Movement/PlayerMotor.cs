@@ -25,6 +25,15 @@ namespace Skyfall.Player.Movement
         [Tooltip("Velocidad de caída (m/s) a partir de la cual se aterriza por colisión de la cápsula y no por sondeo.")]
         [SerializeField, Min(0f)] private float fastFallSpeed = 4f;
 
+        [Header("Deslizamiento (F)")]
+        [SerializeField, Min(0.1f)] private float slideDuration = 0.9f;
+        [SerializeField, Min(0.1f)] private float diveDuration = 0.6f;
+        [SerializeField, Min(0f)] private float slideStartBoost = 1.5f;
+        [SerializeField, Min(0.1f)] private float slideMinSpeed = 3.2f;
+        [SerializeField, Min(0.1f)] private float slideMaxSpeed = 8f;
+        [SerializeField, Min(0f)] private float slideFriction = 4f;
+        [SerializeField, Range(0f, 1f)] private float slideSteering = 0.28f;
+
         private CharacterController _controller;
         private IPlayerInputSource _input;
         private float _verticalSpeed;
@@ -33,6 +42,9 @@ namespace Skyfall.Player.Movement
         private float _probeRadius;
         private float _airTime;
         private bool _grounded;
+        private float _slideTimeRemaining;
+        private float _diveTimeRemaining;
+        private Vector3 _slideDirection;
 
         public float NormalizedMoveSpeed { get; private set; }
         public float PlanarSpeed => _planarVelocity.magnitude;
@@ -40,6 +52,10 @@ namespace Skyfall.Player.Movement
         public bool IsSprinting => _input != null && _input.SprintHeld;
         public bool JumpTriggered { get; private set; }
         public bool DiveTriggered { get; private set; }
+        public bool IsSliding => _slideTimeRemaining > 0f;
+        public bool IsDiving => _diveTimeRemaining > 0f;
+        public Vector3 SlideDirection => _slideDirection;
+        public float SlideDuration => slideDuration;
         public bool FaceViewDirection { get; set; }
 
         private void Awake()
@@ -117,8 +133,11 @@ namespace Skyfall.Player.Movement
         {
             JumpTriggered = false;
             DiveTriggered = false;
+            _diveTimeRemaining = Mathf.Max(0f, _diveTimeRemaining - Time.deltaTime);
             if (profile == null || _input == null) return;
             DiveTriggered = _input.DivePressed;
+            bool startSlideRequested = DiveTriggered;
+            bool slideStartedThisFrame = false;
 
             Vector3 forward = cameraReference != null ? cameraReference.forward : transform.forward;
             forward.y = 0f;
@@ -127,6 +146,8 @@ namespace Skyfall.Player.Movement
             Vector3 desired = right * _input.Move.x + forward * _input.Move.y;
             if (desired.sqrMagnitude > 1f) desired.Normalize();
 
+            // F comienza un deslizamiento sólo desde el suelo, y el movimiento de la cápsula
+            // se mantiene en el motor para conservar colisiones y seguimiento de pendientes.
             float speed = _input.SprintHeld ? profile.runSpeed : profile.walkSpeed;
 
             // Al girar en seco se reduce un poco el avance: evita que el pie "patine" al pivotar.
@@ -135,11 +156,40 @@ namespace Skyfall.Player.Movement
             float turnScale = FaceViewDirection ? 1f : Mathf.Clamp01(0.8f + 0.2f * alignment);
 
             // Aceleración/frenada progresivas: arrancar y parar se sienten menos robóticos.
-            float acceleration = desired.sqrMagnitude > 0.01f ? speed * 5f : speed * 7f;
-            _planarVelocity = Vector3.MoveTowards(_planarVelocity, desired * speed * turnScale, acceleration * Time.deltaTime);
+            if (IsSliding)
+            {
+                if (desired.sqrMagnitude > 0.01f)
+                {
+                    Vector3 steerTarget = desired.normalized;
+                    _slideDirection = Vector3.Slerp(_slideDirection, steerTarget,
+                        1f - Mathf.Exp(-slideSteering * Time.deltaTime)).normalized;
+                }
+                float downhill = 0f;
+                if (ProbeGround(groundSnapDistance, out RaycastHit slopeHit))
+                {
+                    Vector3 downhillDirection = Vector3.ProjectOnPlane(Vector3.down, slopeHit.normal);
+                    if (downhillDirection.sqrMagnitude > 0.001f)
+                        downhill = Vector3.Dot(_slideDirection, downhillDirection.normalized) * downhillDirection.magnitude;
+                }
+                float slopeAcceleration = Mathf.Clamp(downhill, -0.5f, 0.5f) * profile.gravity * 0.35f;
+                float slideSpeed = Mathf.Clamp(_planarVelocity.magnitude + (slopeAcceleration - slideFriction) * Time.deltaTime,
+                    0f, slideMaxSpeed);
+                _planarVelocity = _slideDirection * slideSpeed;
+                _slideTimeRemaining = Mathf.Max(0f, _slideTimeRemaining - Time.deltaTime);
+            }
+            else
+            {
+                float acceleration = desired.sqrMagnitude > 0.01f ? speed * 5f : speed * 7f;
+                _planarVelocity = Vector3.MoveTowards(_planarVelocity, desired * speed * turnScale, acceleration * Time.deltaTime);
+            }
             if (FaceViewDirection)
             {
                 transform.rotation = Quaternion.LookRotation(forward, Vector3.up);
+            }
+            else if (IsSliding && _slideDirection.sqrMagnitude > 0.001f)
+            {
+                Quaternion target = Quaternion.LookRotation(_slideDirection, Vector3.up);
+                transform.rotation = Quaternion.Slerp(transform.rotation, target, 1f - Mathf.Exp(-profile.rotationSpeed * Time.deltaTime));
             }
             else if (desired.sqrMagnitude > 0.01f)
             {
@@ -159,6 +209,19 @@ namespace Skyfall.Player.Movement
             bool grounded = canBeGrounded && canProbe
                 && (ProbeGround(groundProbeDistance, out _) || _controller.isGrounded);
             bool jumped = false;
+            if (startSlideRequested && grounded && !IsSliding && !IsDiving)
+            {
+                _slideDirection = _planarVelocity.sqrMagnitude > 0.04f
+                    ? _planarVelocity.normalized
+                    : (desired.sqrMagnitude > 0.01f ? desired : transform.forward).normalized;
+                _planarVelocity = _slideDirection * Mathf.Clamp(
+                    Mathf.Max(_planarVelocity.magnitude, slideMinSpeed) + slideStartBoost,
+                    slideMinSpeed, slideMaxSpeed);
+                _diveTimeRemaining = diveDuration;
+                _slideTimeRemaining = slideDuration + diveDuration;
+                slideStartedThisFrame = true;
+            }
+            if (startSlideRequested && (!grounded || (IsSliding && !slideStartedThisFrame))) DiveTriggered = false;
             if (grounded)
             {
                 _verticalSpeed = -profile.groundStickForce;
@@ -198,6 +261,12 @@ namespace Skyfall.Player.Movement
             }
 
             _grounded = grounded;
+            if (!grounded && !jumped && _verticalSpeed < -fastFallSpeed)
+            {
+                _slideTimeRemaining = 0f;
+                _diveTimeRemaining = 0f;
+                DiveTriggered = false;
+            }
             NormalizedMoveSpeed = Mathf.Clamp01(_planarVelocity.magnitude / Mathf.Max(0.01f, profile.runSpeed));
         }
 

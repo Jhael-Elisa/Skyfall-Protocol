@@ -21,6 +21,7 @@ GameObject:
   - component: {fileID: 11400006}
   - component: {fileID: 11400007}
   - component: {fileID: 11400008}
+  - component: {fileID: 770906630099220213}
   m_Layer: 2
   m_Name: LyraPlayable
   m_TagString: Untagged
@@ -102,6 +103,8 @@ MonoBehaviour:
   groundProbeDistance: 0.2
   groundSnapDistance: 0.6
   maxGroundSlope: 55
+  groundSnapGraceTime: 0.12
+  fastFallSpeed: 4
 --- !u!114 &7137193944575608953
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -168,14 +171,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Skyfall.Player.Animation.PlayerArmIK
   motor: {fileID: 47148482687607680}
-  handHalfWidth: 0.16
-  lateralCorrection: 0.75
-  smoothing: 10
-  guideElbows: 1
-  elbowWeight: 0.35
-  elbowBack: 0.15
-  runSwingDamping: 0.4
-  runSwingResponse: 2.5
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  groundClearance: 0.02
+  maxCorrection: 0.9
+  response: 14
+  releaseResponse: 32
 --- !u!114 &11400004
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -192,20 +194,10 @@ MonoBehaviour:
   groundMask:
     serializedVersion: 2
     m_Bits: 4294967295
-  maxStepHeight: 0.4
-  probeRadius: 0.05
-  plantThreshold: 0.06
-  plantFade: 0.12
-  smoothing: 14
-  maxHipDrop: 0.3
-  rotateFeetToSlope: 1
-  stanceWidth: 0.01
-  stanceResponse: 9
-  torsoLeveling: 0.7
-  maxRunLean: 8
-  headMotionDamping: 0.5
-  headMotionResponse: 2.5
-  hipsStabilization: 0.75
+  groundClearance: 0.02
+  maxCorrection: 0.9
+  response: 14
+  releaseResponse: 32
 --- !u!114 &11400005
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -218,16 +210,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d883c2541497fb746a1d5427d359a308, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Skyfall.Player.Animation.PlayerDeathAnimation
-  motor: {fileID: 47148482687607680}
-  impactDuration: 0.12
-  collapseDuration: 0.42
-  fallDuration: 0.55
-  settleDuration: 0.35
-  fallAngle: 90
-  proneClearance: 0.12
-  kneeBuckle: 28
-  armReach: 78
-  impactBounce: 4
+  rayOrigin: {fileID: 0}
+  interactionRange: 5
+  interactionMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  showDebugRay: 0
 --- !u!114 &11400006
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -240,6 +228,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1ec3b9a1f220a484b9e114b4309cf0cf, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Skyfall.Survival.Inventory
+  profile: {fileID: 0}
+  cameraReference: {fileID: 0}
+  inputSourceComponent: {fileID: 0}
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  groundProbeDistance: 0.15
+  groundSnapDistance: 0.45
+  maxGroundSlope: 55
+  groundSnapGraceTime: 0.12
+  fastFallSpeed: 4
 --- !u!114 &11400007
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -252,15 +251,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1ec3b9a1f220a484b9e114b4309cf0cf, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Skyfall.Survival.SurvivalStats
-  maxHealth: 100
-  health: 100
-  maxHunger: 100
-  hunger: 100
-  hungerDrainPerMinute: 3.2
-  maxThirst: 100
-  thirst: 100
-  thirstDrainPerMinute: 4.4
-  exposureDamagePerSecond: 1.6
+  profile: {fileID: 0}
+  cameraReference: {fileID: 0}
+  inputSourceComponent: {fileID: 0}
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  groundProbeDistance: 0.15
+  groundSnapDistance: 0.45
+  maxGroundSlope: 55
+  groundSnapGraceTime: 0.12
+  fastFallSpeed: 4
 --- !u!114 &11400008
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -273,9 +274,39 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1ec3b9a1f220a484b9e114b4309cf0cf, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Skyfall.Survival.SurvivalController
-  inventory: {fileID: 11400006}
-  stats: {fileID: 11400007}
-  respawnPoint: {fileID: 0}
+  profile: {fileID: 0}
+  cameraReference: {fileID: 0}
+  inputSourceComponent: {fileID: 0}
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  groundProbeDistance: 0.15
+  groundSnapDistance: 0.45
+  maxGroundSlope: 55
+  groundSnapGraceTime: 0.12
+  fastFallSpeed: 4
+--- !u!95 &770906630099220213
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 261746965835452363}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 0}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1001 &1771276634801483507
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -347,6 +378,18 @@ PrefabInstance:
     - target: {fileID: 5866666021909216657, guid: b1f8f87281ad90c459f149eddd22d012, type: 3}
       propertyPath: m_CullingMode
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5866666021909216657, guid: b1f8f87281ad90c459f149eddd22d012, type: 3}
+      propertyPath: m_WarningMessage
+      value: "\nBinding warning: Some generic clip(s) animate transforms that are
+        already bound by a Humanoid avatar. These transforms can only be changed
+        by Humanoid clips.\n\tTransform 'index_03_l'\n\tTransform 'lowerarm_l'\n\tTransform
+        'pinky_03_l'\n\tTransform 'neck_01'\n\tTransform 'pinky_03_r'\n\tTransform
+        'clavicle_l'\n\tTransform 'ring_02_l'\n\tTransform 'ball_l'\n\tTransform
+        'hand_l'\n\tTransform 'middle_01_l'\n\tand more ...\n\tFrom animation clip
+        'Idle_Rotation'\n\tFrom animation clip 'Standard_Walk_Rotation'\n\tFrom animation
+        clip 'Running_Rotation'\n\tFrom animation clip 'Run_To_Stop_Rotation'\n\tFrom
+        animation clip 'Running_Slide_Rotation'\n\tFrom animation clip 'Standing_Jump_Rotation'"
       objectReference: {fileID: 0}
     - target: {fileID: 5866666021909216657, guid: b1f8f87281ad90c459f149eddd22d012, type: 3}
       propertyPath: m_ApplyRootMotion

@@ -94,6 +94,15 @@ MonoBehaviour:
   groundProbeDistance: 0.2
   groundSnapDistance: 0.6
   maxGroundSlope: 55
+  groundSnapGraceTime: 0.12
+  fastFallSpeed: 4
+  slideDuration: 0.9
+  diveDuration: 0.6
+  slideStartBoost: 1.5
+  slideMinSpeed: 3.2
+  slideMaxSpeed: 8
+  slideFriction: 4
+  slideSteering: 0.28
 --- !u!114 &7137193944575608953
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -371,6 +380,7 @@ MonoBehaviour:
   motor: {fileID: 47148482687607680}
   walkNaturalSpeed: 1.536
   runNaturalSpeed: 5.961
+  slideNaturalDuration: 0.95
 --- !u!114 &7944739347232050694
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -387,9 +397,9 @@ MonoBehaviour:
   groundMask:
     serializedVersion: 2
     m_Bits: 4294967295
-  groundClearance: 0.023
-  maxCorrection: 0.9
-  response: 14
+  groundClearance: 0.005
+  maxCorrection: 1.25
+  response: 60
   releaseResponse: 32
 --- !u!4 &2242352584410515736 stripped
 Transform:

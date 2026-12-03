@@ -13,7 +13,7 @@ AnimatorStateTransition:
     m_EventTreshold: 0
   - m_ConditionMode: 3
     m_ConditionEvent: MoveSpeed
-    m_EventTreshold: 0.1
+    m_EventTreshold: 0.01
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -373569846932664003}
   m_Solo: 0
@@ -132,7 +132,7 @@ AnimatorState:
   m_MirrorParameterActive: 0
   m_CycleOffsetParameterActive: 0
   m_TimeParameterActive: 0
-  m_Motion: {fileID: -203655887218126122, guid: a01ab9b8885912b4483d2f1f9b87f753, type: 3}
+  m_Motion: {fileID: 7400000, guid: c0d4f8e32bc21ef4798bb5f592f39c27, type: 2}
   m_Tag: 
   m_SpeedParameter: 
   m_MirrorParameter: 
@@ -161,7 +161,7 @@ AnimatorState:
   m_MirrorParameterActive: 0
   m_CycleOffsetParameterActive: 0
   m_TimeParameterActive: 0
-  m_Motion: {fileID: -203655887218126122, guid: e9a5c916f3dd16b43958612bcbb75df8, type: 3}
+  m_Motion: {fileID: 7400000, guid: c23628faa0743c04c935736b1b495faa, type: 2}
   m_Tag: 
   m_SpeedParameter: 
   m_MirrorParameter: 
@@ -217,7 +217,7 @@ AnimatorState:
   m_MirrorParameterActive: 0
   m_CycleOffsetParameterActive: 0
   m_TimeParameterActive: 0
-  m_Motion: {fileID: -203655887218126122, guid: c6fa13a585a06aa4d9aaa55bb30b7cf6, type: 3}
+  m_Motion: {fileID: 7400000, guid: 564fae6e8a943174f9dba701916099cd, type: 2}
   m_Tag: 
   m_SpeedParameter: 
   m_MirrorParameter: 
@@ -270,7 +270,7 @@ AnimatorState:
   m_MirrorParameterActive: 0
   m_CycleOffsetParameterActive: 0
   m_TimeParameterActive: 0
-  m_Motion: {fileID: -203655887218126122, guid: f9651680c9b7eac45bba8f2ea9c9e49a, type: 3}
+  m_Motion: {fileID: 7400000, guid: 92e60856068493140a2bb76b505e7c59, type: 2}
   m_Tag: 
   m_SpeedParameter: RunPlayback
   m_MirrorParameter: 
@@ -410,7 +410,7 @@ AnimatorState:
   m_MirrorParameterActive: 0
   m_CycleOffsetParameterActive: 0
   m_TimeParameterActive: 0
-  m_Motion: {fileID: -203655887218126122, guid: b4e47223ad0e81141a20ec62b6c7cbbd, type: 3}
+  m_Motion: {fileID: 7400000, guid: 7dd71348319da1947b0933d6ace5bf92, type: 2}
   m_Tag: 
   m_SpeedParameter: WalkPlayback
   m_MirrorParameter: 
@@ -485,7 +485,7 @@ AnimatorStateTransition:
   m_Conditions:
   - m_ConditionMode: 3
     m_ConditionEvent: MoveSpeed
-    m_EventTreshold: 0.1
+    m_EventTreshold: 0.01
   - m_ConditionMode: 2
     m_ConditionEvent: Sprinting
     m_EventTreshold: 0
@@ -538,7 +538,7 @@ AnimatorStateTransition:
   m_Conditions:
   - m_ConditionMode: 3
     m_ConditionEvent: MoveSpeed
-    m_EventTreshold: 0.1
+    m_EventTreshold: 0.01
   - m_ConditionMode: 1
     m_ConditionEvent: Sprinting
     m_EventTreshold: 0
@@ -607,7 +607,7 @@ AnimatorState:
   m_MirrorParameterActive: 0
   m_CycleOffsetParameterActive: 0
   m_TimeParameterActive: 0
-  m_Motion: {fileID: -203655887218126122, guid: 5eaa1c3a87ed7bc4a8471ddebf62ed58, type: 3}
+  m_Motion: {fileID: 7400000, guid: 4db1718784c0c3248b4f28070c44cb64, type: 2}
   m_Tag: 
   m_SpeedParameter: 
   m_MirrorParameter: 
