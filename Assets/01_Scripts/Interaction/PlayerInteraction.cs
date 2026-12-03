@@ -90,6 +90,16 @@ namespace Skyfall.Interaction
 
         private void PickUp(InteractableItem item)
         {
+            if (OnlineRoom.Active)
+            {
+                OnlinePlayer.Local?.RequestPickup(item);
+                return;
+            }
+            CompletePickup(item);
+        }
+
+        public void CompletePickup(InteractableItem item)
+        {
             SetCurrent(null);
             ItemPickedUp?.Invoke(item);
 

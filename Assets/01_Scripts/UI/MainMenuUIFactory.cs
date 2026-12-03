@@ -243,39 +243,33 @@ namespace Skyfall.UI
 
         private static MenuPanel BuildCoop(RectTransform root)
         {
-            var panel = SecondaryPanel(root, "Coop Panel", "COOPERATIVO", "EXPEDICIÓN 01 — 04 COLONOS",
+            var panel = SecondaryPanel(root, "Coop Panel", "COOPERATIVO", "SALA PRIVADA · 2 JUGADORES · POR INTERNET",
                 out RectTransform content);
-
-            var body = CreateLabel(content, "Body",
-                "El protocolo está diseñado para que hasta cuatro colonos compartan refugio, recursos y rutas aéreas. "
-                + "Cada expedición reparte roles entre exploración, ingeniería y defensa del Aether.",
-                16, UITheme.TextPrimary, TextAnchor.UpperLeft);
-            body.lineSpacing = 1.2f;
-            Place(body.rectTransform, 0f, 116f, 640f, 120f);
-
-            var statusBox = CreateImage(content, "Status Box", UITheme.Field, Color.white);
-            statusBox.type = Image.Type.Sliced;
-            Place(statusBox.rectTransform, 0f, 258f, 688f, 96f);
-
-            var statusTitle = CreateLabel(statusBox.rectTransform, "Status Title", "ESTADO DE RED", 11,
-                UITheme.TextMuted, TextAnchor.MiddleLeft, FontStyle.Bold);
-            Place(statusTitle.rectTransform, 24f, 16f, 400f, 18f);
-
-            var statusValue = CreateLabel(statusBox.rectTransform, "Status Value", "NO DISPONIBLE EN EL MVP", 20,
-                UITheme.Gold, TextAnchor.MiddleLeft, FontStyle.Bold);
-            Place(statusValue.rectTransform, 24f, 38f, 500f, 30f);
-
-            var statusNote = CreateLabel(statusBox.rectTransform, "Status Note",
-                "La partida individual ya está habilitada.", 12, UITheme.TextMuted, TextAnchor.MiddleLeft);
-            Place(statusNote.rectTransform, 24f, 66f, 560f, 18f);
-
-            panel.SearchButton = OutlinedButton(content, "Search", "BUSCAR SALA", 0f, 380f, 200f, 42f);
-            panel.StatusText = statusValue;
-
-            var hint = CreateLabel(content, "Hint",
-                "La integración en red se conectará cuando el bucle de supervivencia esté cerrado.", 12,
-                UITheme.TextMuted.WithAlpha(0.75f), TextAnchor.MiddleLeft);
-            Place(hint.rectTransform, 0f, 440f, 640f, 20f);
+            panel.CharacterColor = CreateImage(content, "Character Portrait", UITheme.White, Color.white);
+            Place(panel.CharacterColor.rectTransform, 0f, 116f, 72f, 88f);
+            panel.CharacterText = CreateLabel(content, "Character", "", 20, UITheme.TextPrimary, TextAnchor.MiddleLeft);
+            Place(panel.CharacterText.rectTransform, 94f, 116f, 550f, 88f);
+            panel.PreviousCharacterButton = OutlinedButton(content, "Previous Character", "ANTERIOR", 0, 220, 180, 42);
+            panel.NextCharacterButton = OutlinedButton(content, "Next Character", "SIGUIENTE", 200, 220, 180, 42);
+            panel.CreateRoomButton = OutlinedButton(content, "Create Room", "CREAR SALA", 0, 290, 230, 42);
+            panel.CopyCodeButton = OutlinedButton(content, "Copy Code", "COPIAR CÓDIGO", 250, 290, 230, 42);
+            var inputImage = CreateImage(content, "Room Code", UITheme.Field, Color.white);
+            Place(inputImage.rectTransform, 0, 352, 230, 46);
+            panel.RoomCode = inputImage.gameObject.AddComponent<InputField>();
+            var inputText = CreateLabel(inputImage.rectTransform, "Text", "", 20, UITheme.TextPrimary, TextAnchor.MiddleCenter);
+            Stretch(inputText.rectTransform);
+            var placeholder = CreateLabel(inputImage.rectTransform, "Placeholder", "CÓDIGO DE SALA", 16, UITheme.TextMuted, TextAnchor.MiddleCenter);
+            Stretch(placeholder.rectTransform);
+            panel.RoomCode.textComponent = inputText;
+            panel.RoomCode.placeholder = placeholder;
+            panel.RoomCode.characterLimit = 6;
+            panel.RoomCode.contentType = InputField.ContentType.Alphanumeric;
+            panel.SearchButton = OutlinedButton(content, "Join Room", "UNIRME", 250, 352, 230, 46);
+            panel.StatusText = CreateLabel(content, "Room Status", "", 16, UITheme.Aether, TextAnchor.UpperLeft);
+            Place(panel.StatusText.rectTransform, 0, 424, 640, 110);
+            var hint = CreateLabel(content, "Hint", "Cada jugador elige su personaje en su dispositivo.\nLa partida comienza cuando se conecta el segundo jugador.", 14,
+                UITheme.TextMuted, TextAnchor.UpperLeft);
+            Place(hint.rectTransform, 0, 550, 640, 65);
 
             return panel;
         }

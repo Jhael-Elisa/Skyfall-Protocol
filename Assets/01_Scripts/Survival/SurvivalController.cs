@@ -83,6 +83,7 @@ namespace Skyfall.Survival
         /// <summary>Guarda la posición, las estadísticas, la mochila y el estado de los recursos.</summary>
         public bool SaveGame(bool announce)
         {
+            if (OnlineRoom.Active) { if (announce && hud != null) hud.Toast("El guardado individual no está disponible en una sala."); return false; }
             if (stats == null || inventory == null || stats.IsDead) return false;
 
             var data = new SaveData
@@ -110,6 +111,7 @@ namespace Skyfall.Survival
 
         public void DeleteSaveAndRestart()
         {
+            if (OnlineRoom.Active) { OnlineRoom.Instance.Leave(); return; }
             SaveSystem.Delete();
             GameSettings.ClearSave();
             GameSettings.StartFreshSession();
@@ -120,6 +122,7 @@ namespace Skyfall.Survival
 
         public void ReturnToMainMenu()
         {
+            if (OnlineRoom.Active) { OnlineRoom.Instance.Leave(); return; }
             SaveGame(false);
             Time.timeScale = 1f;
             GameUIState.BlocksGameplay = false;

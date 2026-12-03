@@ -506,7 +506,7 @@ namespace Skyfall.UI
         {
             bool blocked = bagOpen || pauseOpen || deathOpen;
             GameUIState.BlocksGameplay = blocked;
-            Time.timeScale = blocked ? 0f : 1f;
+            Time.timeScale = blocked && !OnlineRoom.Active ? 0f : 1f;
             Cursor.lockState = blocked ? CursorLockMode.None : CursorLockMode.Locked;
             Cursor.visible = blocked;
         }

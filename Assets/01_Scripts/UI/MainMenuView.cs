@@ -12,6 +12,13 @@ namespace Skyfall.UI
         public Button BackButton;
         public Button SearchButton;
         public Text StatusText;
+        public Button CreateRoomButton;
+        public Button CopyCodeButton;
+        public Button PreviousCharacterButton;
+        public Button NextCharacterButton;
+        public InputField RoomCode;
+        public Text CharacterText;
+        public Image CharacterColor;
     }
 
     /// <summary>Referencias de los ajustes enlazados a <see cref="Core.GameSettings"/>.</summary>

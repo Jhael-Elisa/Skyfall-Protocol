@@ -58,6 +58,14 @@ namespace Skyfall.Player.Movement
         public float SlideDuration => slideDuration;
         public bool FaceViewDirection { get; set; }
 
+        public void ApplyCharacterSpeed(float speed)
+        {
+            profile = Instantiate(profile);
+            float ratio = profile.walkSpeed / profile.runSpeed;
+            profile.runSpeed = speed;
+            profile.walkSpeed = speed * ratio;
+        }
+
         private void Awake()
         {
             _controller = GetComponent<CharacterController>();

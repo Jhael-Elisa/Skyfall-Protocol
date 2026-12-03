@@ -32,6 +32,7 @@ namespace Skyfall.Survival
         [SerializeField, Min(0f)] private float exposureDamagePerSecond = 1.6f;
 
         public float MaxHealth => maxHealth;
+        public void ConfigureHealth(float maximum) { maxHealth = Mathf.Max(1f, maximum); health = maxHealth; }
         public float Health => health;
         public float MaxHunger => maxHunger;
         public float Hunger => hunger;

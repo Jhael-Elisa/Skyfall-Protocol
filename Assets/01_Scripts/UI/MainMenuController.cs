@@ -32,6 +32,8 @@ namespace Skyfall.UI
         private Panel currentPanel = Panel.Main;
         private GameObject lastMainSelection;
         private bool transitioning;
+        private CharacterRegistry registry;
+        private int characterIndex;
 
         private void Awake()
         {
@@ -41,6 +43,13 @@ namespace Skyfall.UI
             view.FadeOverlay = MainMenuUIFactory.BuildFadeOverlay(transform);
 
             WireActions();
+            registry = CharacterRegistry.Load();
+            OnlineRoom.Ensure().Changed += RefreshRoom;
+            view.Coop.CreateRoomButton.onClick.AddListener(CreateRoom);
+            view.Coop.CopyCodeButton.onClick.AddListener(() => GUIUtility.systemCopyBuffer = OnlineRoom.Instance.Code ?? "");
+            view.Coop.PreviousCharacterButton.onClick.AddListener(() => SelectCharacter(-1));
+            view.Coop.NextCharacterButton.onClick.AddListener(() => SelectCharacter(1));
+            RefreshRoom();
             SyncSettings();
 
             view.SetVersion("v" + Application.version + "  ·  MVP EXPO");
@@ -184,10 +193,41 @@ namespace Skyfall.UI
             StartCoroutine(LoadGameplay());
         }
 
-        private void SearchRoom()
+        private async void SearchRoom()
         {
-            view.Coop.StatusText.text = "BÚSQUEDA NO DISPONIBLE  ·  MVP";
-            view.Coop.StatusText.color = UITheme.Aether;
+            await OnlineRoom.Instance.Join(view.Coop.RoomCode.text, registry.Characters[characterIndex].id, gameplaySceneName);
+        }
+
+        private async void CreateRoom() => await OnlineRoom.Instance.Create(registry.Characters[characterIndex].id, gameplaySceneName);
+
+        private void SelectCharacter(int step)
+        {
+            characterIndex = (characterIndex + step + registry.Characters.Count) % registry.Characters.Count;
+            RefreshRoom();
+        }
+
+        private void RefreshRoom()
+        {
+            if (view == null || registry == null) return;
+            var character = registry.Characters[characterIndex];
+            view.Coop.CharacterText.text = $"{character.displayName}\nVelocidad {character.speed} · Poder {character.power} · Salud {character.health}";
+            view.Coop.CharacterColor.color = character.color;
+            view.Coop.CharacterColor.sprite = character.portrait;
+            var room = OnlineRoom.Instance;
+            view.Coop.StatusText.text = room.Status;
+            bool editable = !room.Busy && !OnlineRoom.Active;
+            view.Coop.CreateRoomButton.interactable = editable;
+            view.Coop.SearchButton.interactable = editable;
+            view.Coop.PreviousCharacterButton.interactable = editable;
+            view.Coop.NextCharacterButton.interactable = editable;
+            view.Coop.RoomCode.interactable = editable;
+            view.Coop.CopyCodeButton.interactable = !string.IsNullOrEmpty(room.Code);
+            view.Coop.BackButton.interactable = !room.Busy;
+        }
+
+        private void OnDestroy()
+        {
+            if (OnlineRoom.Instance != null) OnlineRoom.Instance.Changed -= RefreshRoom;
         }
 
         private IEnumerator LoadGameplay()
@@ -265,6 +305,12 @@ namespace Skyfall.UI
         {
             if (transitioning || currentPanel == Panel.Main)
                 return;
+
+            if (currentPanel == Panel.Coop)
+            {
+                if (OnlineRoom.Instance.Busy) return;
+                OnlineRoom.Instance.Leave();
+            }
 
             StartCoroutine(HidePanel(currentPanel));
         }
