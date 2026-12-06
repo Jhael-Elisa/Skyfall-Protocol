@@ -1051,6 +1051,63 @@ Transform:
   - {fileID: 2111459509}
   m_Father: {fileID: 1261484559}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &52280206
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 544777c70bd93204d80419c3a7f009fe, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 157.24179
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 544777c70bd93204d80419c3a7f009fe, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 6.412442
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 544777c70bd93204d80419c3a7f009fe, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 179.00148
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 544777c70bd93204d80419c3a7f009fe, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 544777c70bd93204d80419c3a7f009fe, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 544777c70bd93204d80419c3a7f009fe, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 544777c70bd93204d80419c3a7f009fe, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 544777c70bd93204d80419c3a7f009fe, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 544777c70bd93204d80419c3a7f009fe, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 544777c70bd93204d80419c3a7f009fe, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 544777c70bd93204d80419c3a7f009fe, type: 3}
+      propertyPath: m_Name
+      value: Granada de Pintura
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 544777c70bd93204d80419c3a7f009fe, type: 3}
 --- !u!1001 &53241853
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -40524,3 +40581,4 @@ SceneRoots:
   - {fileID: 383582510}
   - {fileID: 1708349812}
   - {fileID: 1060783760}
+  - {fileID: 52280206}

@@ -112,3 +112,6 @@ InitTestScene*.unity*
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# Local duplicate clone of this repo (nested .git) - not a submodule
+SkyfallProtocol-Rewrite/
