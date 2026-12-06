@@ -20,6 +20,7 @@ namespace Skyfall.UI
         private enum Panel
         {
             Main,
+            Manual,
             Settings,
             Credits,
             Coop
@@ -84,10 +85,12 @@ namespace Skyfall.UI
             view.ContinueButton.onClick.AddListener(ContinueExpedition);
             view.NewGameButton.onClick.AddListener(NewExpedition);
             view.CoopButton.onClick.AddListener(() => OpenPanel(Panel.Coop));
+            view.ManualButton.onClick.AddListener(() => OpenPanel(Panel.Manual));
             view.SettingsButton.onClick.AddListener(() => OpenPanel(Panel.Settings));
             view.CreditsButton.onClick.AddListener(() => OpenPanel(Panel.Credits));
             view.QuitButton.onClick.AddListener(Quit);
 
+            view.Manual.BackButton.onClick.AddListener(ClosePanel);
             view.Settings.Panel.BackButton.onClick.AddListener(ClosePanel);
             view.Credits.BackButton.onClick.AddListener(ClosePanel);
             view.Coop.BackButton.onClick.AddListener(ClosePanel);
@@ -375,6 +378,7 @@ namespace Skyfall.UI
         {
             switch (panel)
             {
+                case Panel.Manual: return view.Manual;
                 case Panel.Settings: return view.Settings.Panel;
                 case Panel.Credits: return view.Credits;
                 case Panel.Coop: return view.Coop;
@@ -386,6 +390,7 @@ namespace Skyfall.UI
         {
             switch (panel)
             {
+                case Panel.Manual: return view.Manual.BackButton;
                 case Panel.Settings: return view.Settings.Master;
                 case Panel.Credits: return view.Credits.BackButton;
                 case Panel.Coop: return view.Coop.BackButton;

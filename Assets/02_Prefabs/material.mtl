@@ -1,0 +1,10 @@
+newmtl Material
+Kd 0.800 0.800 0.800
+Ke 0.000 0.000 0.000
+Ni 1.500
+d 1.0
+illum 2
+map_Kd PaintballArm_baseColor.png
+map_Pm PaintballArm_metallic.png
+map_Pr PaintballArm_roughness.png
+map_Bump -bm 1.0 PaintballArm_normal.png

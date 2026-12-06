@@ -1,7 +1,9 @@
+using Skyfall.Paintball;
 using Skyfall.Player.Animation;
 using Skyfall.Player.CameraRig;
 using Skyfall.Player.Movement;
 using Skyfall.Survival;
+using Skyfall.UI;
 using Unity.Collections;
 using Unity.Netcode;
 using UnityEngine;
@@ -38,17 +40,26 @@ namespace Skyfall.Core
         public readonly NetworkVariable<FixedString64Bytes> CharacterId = new();
         public readonly NetworkVariable<PlayerPose> Pose = new(default,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+        public readonly NetworkVariable<int> PaintballScore = new(0,
+            NetworkVariableReadPermission.Everyone, NetworkVariableReadWriteSafety());
         private PlayerMotor local;
         private GameObject visual;
         private Animator animator;
+        private CapsuleCollider remoteHitbox;
+        private Transform remoteMarker;
         private bool attached;
         private float nextSend;
         private readonly Dictionary<string, InteractableItem> items = new();
         private readonly Dictionary<InteractableItem, string> itemKeys = new();
+        private static readonly List<OnlinePlayer> activePlayers = new();
+        public static IReadOnlyList<OnlinePlayer> ActivePlayers => activePlayers;
         public static OnlinePlayer Local { get; private set; }
+
+        private static NetworkVariableWritePermission NetworkVariableReadWriteSafety() => NetworkVariableWritePermission.Server;
 
         public override void OnNetworkSpawn()
         {
+            if (!activePlayers.Contains(this)) activePlayers.Add(this);
             if (IsOwner) Local = this;
             if (IsServer) CharacterId.Value = new FixedString64Bytes(OnlineRoom.Instance.CharacterFor(OwnerClientId));
             SceneManager.sceneLoaded += SceneLoaded;
@@ -110,6 +121,8 @@ namespace Skyfall.Core
                 controller.enabled = true;
                 motor.ApplyCharacterSpeed(definition.speed);
                 motor.GetComponent<SurvivalStats>()?.ConfigureHealth(definition.health);
+                var shooter = motor.GetComponent<PaintballShooter>() ?? motor.gameObject.AddComponent<PaintballShooter>();
+                shooter.SetCustomColor(definition.color, definition.displayName);
             }
             if (definition.visualPrefab != null) visual = Instantiate(definition.visualPrefab, parent, false);
             else
@@ -134,7 +147,36 @@ namespace Skyfall.Core
                 var rig = FindAnyObjectByType<ThirdPersonCameraRig>();
                 if (rig != null) rig.Configure(motor.transform, motor.GetComponent<Skyfall.Player.Input.PlayerInputReader>());
             }
-            else { transform.position = motor.transform.position; visual.SetActive(false); }
+            else
+            {
+                transform.position = motor.transform.position;
+                visual.SetActive(false);
+
+                // Cápsula de impacto en el proxy remoto para que las bolas de pintura colisionen limpiamente en Online.
+                if (remoteHitbox == null)
+                {
+                    remoteHitbox = gameObject.AddComponent<CapsuleCollider>();
+                    remoteHitbox.center = new Vector3(0f, 0.92f, 0f);
+                    remoteHitbox.radius = 0.36f;
+                    remoteHitbox.height = 1.82f;
+                }
+
+                if (remoteMarker == null)
+                {
+                    GameObject markerGo = PaintballShooter.CreateMarkerVisualHierarchy(out _, out Renderer hopper);
+                    markerGo.transform.SetParent(visual.transform, false);
+                    markerGo.transform.localPosition = new Vector3(0.24f, 1.15f, 0.28f);
+                    if (hopper != null)
+                    {
+                        var block = new MaterialPropertyBlock();
+                        hopper.GetPropertyBlock(block);
+                        block.SetColor("_BaseColor", definition.color);
+                        block.SetColor("_Color", definition.color);
+                        hopper.SetPropertyBlock(block);
+                    }
+                    remoteMarker = markerGo.transform;
+                }
+            }
             attached = true;
             items.Clear(); itemKeys.Clear();
             foreach (var item in FindObjectsByType<InteractableItem>(FindObjectsInactive.Include))
@@ -175,8 +217,166 @@ namespace Skyfall.Core
             else if (item.DeactivateOnPickup) item.gameObject.SetActive(false);
         }
 
+        public void FireNetworkPaintball(Vector3 origin, Vector3 velocity, Color paintColor, float damage)
+        {
+            if (!IsOwner) return;
+
+            // Predicción local inmediata para el tirador; el servidor valida el daño.
+            PaintballProjectile.Spawn(
+                origin,
+                velocity,
+                paintColor,
+                damage,
+                local != null ? local.gameObject : gameObject,
+                OwnerClientId,
+                isAuthoritative: IsServer,
+                isLocalShooter: true);
+
+            FirePaintballServerRpc(origin, velocity, new Vector3(paintColor.r, paintColor.g, paintColor.b), damage);
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        private void FirePaintballServerRpc(Vector3 origin, Vector3 velocity, Vector3 rgb, float damage)
+        {
+            float safeDamage = Mathf.Clamp(damage, 1f, 50f);
+            Vector3 clampedVelocity = Vector3.ClampMagnitude(velocity, 60f);
+
+            // Si el dueño no es el host, el servidor también simula el proyectil con autoridad de impacto.
+            if (!IsOwner)
+            {
+                Color c = new Color(rgb.x, rgb.y, rgb.z, 1f);
+                PaintballProjectile.Spawn(
+                    origin,
+                    clampedVelocity,
+                    c,
+                    safeDamage,
+                    gameObject,
+                    OwnerClientId,
+                    isAuthoritative: true,
+                    isLocalShooter: false);
+            }
+
+            BroadcastPaintballRpc(origin, clampedVelocity, rgb, safeDamage, OwnerClientId);
+        }
+
+        public void ThrowNetworkPaintGrenade(Vector3 origin, Vector3 velocity, Color paintColor)
+        {
+            if (!IsOwner) return;
+
+            PaintGrenade.Spawn(
+                origin,
+                velocity,
+                paintColor,
+                local != null ? local.gameObject : gameObject,
+                OwnerClientId,
+                isAuthoritative: IsServer,
+                isLocalThrower: true);
+
+            ThrowGrenadeServerRpc(origin, velocity, new Vector3(paintColor.r, paintColor.g, paintColor.b));
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        private void ThrowGrenadeServerRpc(Vector3 origin, Vector3 velocity, Vector3 rgb)
+        {
+            Vector3 clamped = Vector3.ClampMagnitude(velocity, 35f);
+            if (!IsOwner)
+            {
+                Color c = new Color(rgb.x, rgb.y, rgb.z, 1f);
+                PaintGrenade.Spawn(origin, clamped, c, gameObject, OwnerClientId, isAuthoritative: true, isLocalThrower: false);
+            }
+            BroadcastGrenadeRpc(origin, clamped, rgb, OwnerClientId);
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        private void BroadcastGrenadeRpc(Vector3 origin, Vector3 velocity, Vector3 rgb, ulong throwerId)
+        {
+            if (IsServer || (NetworkManager.Singleton != null && NetworkManager.Singleton.LocalClientId == throwerId))
+                return;
+
+            Color c = new Color(rgb.x, rgb.y, rgb.z, 1f);
+            PaintGrenade.Spawn(origin, velocity, c, gameObject, throwerId, isAuthoritative: false, isLocalThrower: false);
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        private void BroadcastPaintballRpc(Vector3 origin, Vector3 velocity, Vector3 rgb, float damage, ulong shooterId)
+        {
+            // El tirador ya lanzó la bola localmente y el servidor ya la lanzó en FirePaintballServerRpc.
+            if (IsServer || (NetworkManager.Singleton != null && NetworkManager.Singleton.LocalClientId == shooterId))
+                return;
+
+            Color c = new Color(rgb.x, rgb.y, rgb.z, 1f);
+            PaintballProjectile.Spawn(
+                origin,
+                velocity,
+                c,
+                damage,
+                gameObject,
+                shooterId,
+                isAuthoritative: false,
+                isLocalShooter: false);
+        }
+
+        public void ApplyServerPaintballHit(float damage, ulong attackerClientId, Color paintColor)
+        {
+            if (!IsServer || attackerClientId == OwnerClientId) return;
+            ReceivePaintballDamageRpc(damage, attackerClientId, new Vector3(paintColor.r, paintColor.g, paintColor.b));
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        private void ReceivePaintballDamageRpc(float damage, ulong attackerClientId, Vector3 rgb)
+        {
+            Color c = new Color(rgb.x, rgb.y, rgb.z, 1f);
+            if (visual != null) PaintCoatReceiver.ApplyCoat(visual, c, 0.85f);
+
+            if (!IsOwner || local == null) return;
+            var stats = local.GetComponent<SurvivalStats>();
+            if (stats == null || stats.IsDead) return;
+
+            PaintCoatReceiver.ApplyCoat(local.gameObject, c, 0.85f);
+            bool wasAlive = !stats.IsDead;
+            stats.Damage(damage);
+
+            if (wasAlive && stats.IsDead)
+                NotifyEliminationServerRpc(attackerClientId);
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        private void NotifyEliminationServerRpc(ulong attackerClientId)
+        {
+            for (int i = 0; i < activePlayers.Count; i++)
+            {
+                OnlinePlayer player = activePlayers[i];
+                if (player != null && player.OwnerClientId == attackerClientId)
+                {
+                    player.PaintballScore.Value += 1;
+                    AnnounceEliminationRpc(player.CharacterId.Value.ToString(), CharacterId.Value.ToString());
+                    break;
+                }
+            }
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        private void AnnounceEliminationRpc(string winnerId, string defeatedId)
+        {
+            var hud = FindAnyObjectByType<SurvivalHUD>();
+            if (hud == null) return;
+
+            string attackerName = winnerId;
+            string victimName = defeatedId;
+            try
+            {
+                var reg = CharacterRegistry.Load();
+                attackerName = reg.GetCharacter(winnerId).displayName;
+                victimName = reg.GetCharacter(defeatedId).displayName;
+            }
+            catch { /* Fallback to IDs */ }
+
+            hud.Toast($"¡{attackerName} marcó a {victimName}!");
+        }
+
         public override void OnNetworkDespawn()
         {
+            activePlayers.Remove(this);
             SceneManager.sceneLoaded -= SceneLoaded;
             if (Local == this) Local = null;
             if (visual != null) Destroy(visual);

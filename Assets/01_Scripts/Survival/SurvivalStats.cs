@@ -34,6 +34,8 @@ namespace Skyfall.Survival
         public float MaxHealth => maxHealth;
         public void ConfigureHealth(float maximum) { maxHealth = Mathf.Max(1f, maximum); health = maxHealth; }
         public float Health => health;
+        public float Shield { get; private set; }
+        public float MaxShield => 50f;
         public float MaxHunger => maxHunger;
         public float Hunger => hunger;
         public float MaxThirst => maxThirst;
@@ -78,9 +80,23 @@ namespace Skyfall.Survival
             Heal(item.HealthRestore);
         }
 
+        public void AddShield(float amount)
+        {
+            if (IsDead || amount <= 0f) return;
+            Shield = Mathf.Clamp(Shield + amount, 0f, MaxShield);
+        }
+
         public void Damage(float amount)
         {
             if (IsDead || amount <= 0f) return;
+
+            if (Shield > 0f)
+            {
+                float absorbed = Mathf.Min(Shield, amount);
+                Shield -= absorbed;
+                amount -= absorbed;
+                if (amount <= 0f) return;
+            }
 
             health = Mathf.Max(0f, health - amount);
             if (health > 0f) return;

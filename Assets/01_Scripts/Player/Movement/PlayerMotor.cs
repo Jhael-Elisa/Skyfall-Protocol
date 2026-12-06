@@ -45,6 +45,8 @@ namespace Skyfall.Player.Movement
         private float _slideTimeRemaining;
         private float _diveTimeRemaining;
         private Vector3 _slideDirection;
+        private float _externalVerticalLaunch;
+        private Vector3 _externalPlanarImpulse;
 
         public float NormalizedMoveSpeed { get; private set; }
         public float PlanarSpeed => _planarVelocity.magnitude;
@@ -57,6 +59,17 @@ namespace Skyfall.Player.Movement
         public Vector3 SlideDirection => _slideDirection;
         public float SlideDuration => slideDuration;
         public bool FaceViewDirection { get; set; }
+        public bool ForceFaceViewDirection { get; set; }
+        public float SpeedMultiplier { get; set; } = 1f;
+
+        /// <summary>Impulso elástico (trampolines de Paintball Royale o ondas expansivas).</summary>
+        public void Launch(float upwardVelocity, Vector3 planarBoost = default)
+        {
+            _externalVerticalLaunch = Mathf.Max(_externalVerticalLaunch, upwardVelocity);
+            _externalPlanarImpulse += planarBoost;
+            _slideTimeRemaining = 0f;
+            _diveTimeRemaining = 0f;
+        }
 
         public void ApplyCharacterSpeed(float speed)
         {
@@ -156,12 +169,13 @@ namespace Skyfall.Player.Movement
 
             // F comienza un deslizamiento sólo desde el suelo, y el movimiento de la cápsula
             // se mantiene en el motor para conservar colisiones y seguimiento de pendientes.
-            float speed = _input.SprintHeld ? profile.runSpeed : profile.walkSpeed;
+            float speed = (_input.SprintHeld ? profile.runSpeed : profile.walkSpeed) * Mathf.Max(0.25f, SpeedMultiplier);
 
             // Al girar en seco se reduce un poco el avance: evita que el pie "patine" al pivotar.
+            bool faceCamera = FaceViewDirection || ForceFaceViewDirection;
             Vector3 moveDirection = desired.sqrMagnitude > 0.0001f ? desired.normalized : Vector3.zero;
             float alignment = moveDirection.sqrMagnitude > 0f ? Vector3.Dot(transform.forward, moveDirection) : 1f;
-            float turnScale = FaceViewDirection ? 1f : Mathf.Clamp01(0.8f + 0.2f * alignment);
+            float turnScale = faceCamera ? 1f : Mathf.Clamp01(0.8f + 0.2f * alignment);
 
             // Aceleración/frenada progresivas: arrancar y parar se sienten menos robóticos.
             if (IsSliding)
@@ -190,7 +204,7 @@ namespace Skyfall.Player.Movement
                 float acceleration = desired.sqrMagnitude > 0.01f ? speed * 5f : speed * 7f;
                 _planarVelocity = Vector3.MoveTowards(_planarVelocity, desired * speed * turnScale, acceleration * Time.deltaTime);
             }
-            if (FaceViewDirection)
+            if (faceCamera)
             {
                 transform.rotation = Quaternion.LookRotation(forward, Vector3.up);
             }
@@ -230,7 +244,22 @@ namespace Skyfall.Player.Movement
                 slideStartedThisFrame = true;
             }
             if (startSlideRequested && (!grounded || (IsSliding && !slideStartedThisFrame))) DiveTriggered = false;
-            if (grounded)
+            if (_externalPlanarImpulse.sqrMagnitude > 0.0001f)
+            {
+                _planarVelocity += _externalPlanarImpulse;
+                _externalPlanarImpulse = Vector3.zero;
+            }
+
+            if (_externalVerticalLaunch > 0.01f)
+            {
+                _verticalSpeed = _externalVerticalLaunch;
+                _externalVerticalLaunch = 0f;
+                jumped = true;
+                JumpTriggered = true;
+                grounded = false;
+                _grounded = false;
+            }
+            else if (grounded)
             {
                 _verticalSpeed = -profile.groundStickForce;
                 if (_input.JumpPressed)

@@ -1,5 +1,6 @@
 using System;
 using Skyfall.Core;
+using Skyfall.Paintball;
 using Skyfall.Survival;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -30,6 +31,7 @@ namespace Skyfall.UI
         private SurvivalController owner;
         private SurvivalStats stats;
         private Inventory inventory;
+        private PaintballShooter paintShooter;
 
         private Image healthFill, hungerFill, thirstFill;
         private Text healthValue, hungerValue, thirstValue;
@@ -39,16 +41,34 @@ namespace Skyfall.UI
         private float toastTimer;
         private Image vignette;
 
+        private GameObject crosshairRoot;
+        private readonly RectTransform[] crosshairPips = new RectTransform[4];
+        private readonly Image[] crosshairPipImages = new Image[4];
+        private Image crosshairCenterDot;
+        private CanvasGroup hitmarkerGroup;
+        private float hitmarkerTimer;
+
+        private Image paintColorSwatch;
+        private Image paintAmmoFill;
+        private Text paintAmmoText;
+        private Text paintGrenadeText;
+        private Text paintBuffText;
+        private Text paintStatusText;
+        private Text paintScoreText;
+
         private readonly SlotView[] hotbar = new SlotView[Inventory.HotbarSize];
         private readonly SlotView[] bag = new SlotView[Inventory.SlotCount];
 
         private GameObject bagPanel;
         private GameObject pausePanel;
         private GameObject deathPanel;
+        private GameManualView manualView;
         private Action deathAction;
 
         private bool bagOpen;
         private bool pauseOpen;
+        private bool manualOpen;
+        private bool manualOpenedFromPause;
         private bool deathOpen;
 
         private int shownHealth = -1, shownHunger = -1, shownThirst = -1;
@@ -94,6 +114,20 @@ namespace Skyfall.UI
             RefreshSlots();
         }
 
+        public void BindPaintball(PaintballShooter shooter)
+        {
+            paintShooter = shooter;
+            PaintballProjectile.LocalShotLanded -= OnLocalShotLanded;
+            PaintballProjectile.LocalShotLanded += OnLocalShotLanded;
+        }
+
+        private void OnLocalShotLanded(bool hitTarget)
+        {
+            if (!hitTarget) return;
+            hitmarkerTimer = 0.22f;
+            if (hitmarkerGroup != null) hitmarkerGroup.alpha = 1f;
+        }
+
         public void Toast(string message)
         {
             if (toastText == null || toastGroup == null) return;
@@ -128,16 +162,21 @@ namespace Skyfall.UI
 
             BuildVitals(root);
             BuildObjective(root);
+            BuildHelpChip(root);
             BuildHotbar(root);
+            BuildPaintballHUD(root);
+            BuildCrosshair(root);
             BuildToast(root);
 
             bagPanel = BuildBag(root);
             pausePanel = BuildPause(root);
             deathPanel = BuildDeath(root);
+            manualView = GameManualUI.BuildModal(root, CloseManual);
 
             bagPanel.SetActive(false);
             pausePanel.SetActive(false);
             deathPanel.SetActive(false);
+            manualView.Root.SetActive(false);
         }
 
         private void BuildVitals(RectTransform root)
@@ -195,6 +234,26 @@ namespace Skyfall.UI
             objectiveText = NewLabel("ObjectiveText", panel.transform, string.Empty, 19, UITheme.TextPrimary,
                 TextAnchor.MiddleCenter);
             Stretch(objectiveText.rectTransform, 16f);
+        }
+
+        private void BuildHelpChip(RectTransform root)
+        {
+            Image chip = NewImage("HelpChip", root, UITheme.Panel, Color.white, true);
+            Place(chip.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-24f, -22f), new Vector2(236f, 46f));
+
+            Image keyBadge = NewImage("KeyBadge", chip.transform, UITheme.Button, Color.white, true);
+            Place(keyBadge.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
+                new Vector2(12f, 0f), new Vector2(48f, 28f));
+
+            Text keyText = NewLabel("Key", keyBadge.transform, "H / F1", 12, UITheme.Aether, TextAnchor.MiddleCenter);
+            keyText.fontStyle = FontStyle.Bold;
+            Stretch(keyText.rectTransform, 2f);
+
+            Text label = NewLabel("HelpLabel", chip.transform, "Manual y controles", 14, UITheme.TextPrimary,
+                TextAnchor.MiddleLeft);
+            Place(label.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
+                new Vector2(70f, 0f), new Vector2(154f, 28f));
         }
 
         private void BuildHotbar(RectTransform root)
@@ -258,6 +317,98 @@ namespace Skyfall.UI
             toastText = NewLabel("ToastText", panel.transform, string.Empty, 18, UITheme.TextPrimary,
                 TextAnchor.MiddleCenter);
             Stretch(toastText.rectTransform, 12f);
+        }
+
+        private void BuildPaintballHUD(RectTransform root)
+        {
+            Image panel = NewImage("PaintballWidget", root, UITheme.Panel, Color.white, true);
+            Place(panel.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 0f),
+                new Vector2(-24f, 24f), new Vector2(356f, 152f));
+
+            paintColorSwatch = NewImage("ColorSwatch", panel.transform, UITheme.Pill, PaintSplatManager.Palette[0]);
+            Place(paintColorSwatch.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(18f, -16f), new Vector2(22f, 22f));
+
+            Text header = NewLabel("Header", panel.transform, "PAINTBALL ROYALE", 13, UITheme.TextMuted, TextAnchor.MiddleLeft);
+            header.fontStyle = FontStyle.Bold;
+            Place(header.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(46f, -16f), new Vector2(165f, 22f));
+
+            paintScoreText = NewLabel("Score", panel.transform, "Dianas 0", 14, UITheme.Gold, TextAnchor.MiddleRight);
+            Place(paintScoreText.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-18f, -16f), new Vector2(140f, 22f));
+
+            paintAmmoText = NewLabel("AmmoCount", panel.transform, "40 / 40", 25, UITheme.TextPrimary, TextAnchor.MiddleLeft);
+            Place(paintAmmoText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(18f, -44f), new Vector2(160f, 32f));
+
+            paintGrenadeText = NewLabel("GrenadeCount", panel.transform, "[G] Granadas: 2/3", 13, UITheme.Aether, TextAnchor.MiddleRight);
+            paintGrenadeText.fontStyle = FontStyle.Bold;
+            Place(paintGrenadeText.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-18f, -48f), new Vector2(175f, 24f));
+
+            paintBuffText = NewLabel("BuffLabel", panel.transform, string.Empty, 12, UITheme.Gold, TextAnchor.MiddleLeft);
+            paintBuffText.fontStyle = FontStyle.Bold;
+            Place(paintBuffText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(18f, -80f), new Vector2(175f, 22f));
+
+            paintStatusText = NewLabel("PaintHint", panel.transform, "[C] Color · [R] Recarga", 12, UITheme.TextMuted, TextAnchor.MiddleRight);
+            Place(paintStatusText.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-18f, -80f), new Vector2(175f, 22f));
+
+            Image track = NewImage("AmmoTrack", panel.transform, UITheme.Track, Color.white, true);
+            Place(track.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f),
+                new Vector2(18f, 16f), new Vector2(320f, 16f));
+
+            paintAmmoFill = NewImage("AmmoFill", track.transform, UITheme.White, PaintSplatManager.Palette[0]);
+            Stretch(paintAmmoFill.rectTransform, 2f);
+            paintAmmoFill.type = Image.Type.Filled;
+            paintAmmoFill.fillMethod = Image.FillMethod.Horizontal;
+            paintAmmoFill.fillOrigin = (int)Image.OriginHorizontal.Left;
+            paintAmmoFill.fillAmount = 1f;
+        }
+
+        private void BuildCrosshair(RectTransform root)
+        {
+            RectTransform center = NewRect("PaintCrosshair", root);
+            Place(center, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(96f, 96f));
+            crosshairRoot = center.gameObject;
+
+            crosshairCenterDot = NewImage("Dot", center, UITheme.Pill, Color.white);
+            Place(crosshairCenterDot.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(5f, 5f));
+
+            Vector2[] sizes =
+            {
+                new Vector2(3f, 11f), // Top
+                new Vector2(3f, 11f), // Bottom
+                new Vector2(11f, 3f), // Left
+                new Vector2(11f, 3f)  // Right
+            };
+
+            for (int i = 0; i < 4; i++)
+            {
+                Image pip = NewImage($"Pip{i}", center, UITheme.White, new Color(1f, 1f, 1f, 0.88f));
+                Place(pip.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, sizes[i]);
+                crosshairPips[i] = pip.rectTransform;
+                crosshairPipImages[i] = pip;
+            }
+
+            RectTransform hitRoot = NewRect("Hitmarker", center);
+            Place(hitRoot, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(36f, 36f));
+            hitmarkerGroup = hitRoot.gameObject.AddComponent<CanvasGroup>();
+            hitmarkerGroup.alpha = 0f;
+            hitmarkerGroup.blocksRaycasts = false;
+
+            float[] angles = { 45f, -45f, 135f, -135f };
+            for (int i = 0; i < 4; i++)
+            {
+                Image tick = NewImage($"HitTick{i}", hitRoot, UITheme.White, UITheme.Gold);
+                Place(tick.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(3f, 10f));
+                Quaternion rot = Quaternion.Euler(0f, 0f, angles[i]);
+                tick.rectTransform.localRotation = rot;
+                tick.rectTransform.anchoredPosition = (Vector2)(rot * Vector3.up * 11f);
+            }
         }
 
         private GameObject BuildBag(RectTransform root)
@@ -331,19 +482,21 @@ namespace Skyfall.UI
 
             Image panel = NewImage("PausePanel", backdrop.transform, UITheme.Panel, Color.white, true);
             Place(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(470f, 430f));
+                Vector2.zero, new Vector2(470f, 496f));
 
             Text title = NewLabel("Title", panel.transform, "PAUSA", 36, UITheme.TextPrimary, TextAnchor.MiddleCenter);
-            Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -30f), new Vector2(320f, 50f));
+            Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -28f), new Vector2(320f, 50f));
 
-            NewButton(panel.transform, "Reanudar", new Vector2(0f, -110f), new Vector2(340f, 56f), ClosePause);
-            NewButton(panel.transform, "Guardar partida", new Vector2(0f, -184f), new Vector2(340f, 56f),
+            NewButton(panel.transform, "Reanudar", new Vector2(0f, -104f), new Vector2(340f, 54f), ClosePause);
+            NewButton(panel.transform, "Manual y controles", new Vector2(0f, -174f), new Vector2(340f, 54f),
+                () => OpenManual(fromPause: true));
+            NewButton(panel.transform, "Guardar partida", new Vector2(0f, -244f), new Vector2(340f, 54f),
                 () => { if (owner != null) owner.SaveGame(true); });
-            NewButton(panel.transform, "Salir al menú", new Vector2(0f, -258f), new Vector2(340f, 56f),
+            NewButton(panel.transform, "Salir al menú", new Vector2(0f, -314f), new Vector2(340f, 54f),
                 () => { if (owner != null) owner.ReturnToMainMenu(); });
 
-            Text hint = NewLabel("Hint", panel.transform, "Esc para reanudar", 15, UITheme.TextMuted, TextAnchor.MiddleCenter);
-            Place(hint.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 26f), new Vector2(340f, 24f));
+            Text hint = NewLabel("Hint", panel.transform, "Esc para reanudar  ·  H para manual", 15, UITheme.TextMuted, TextAnchor.MiddleCenter);
+            Place(hint.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 24f), new Vector2(360f, 24f));
 
             return backdrop.gameObject;
         }
@@ -379,6 +532,7 @@ namespace Skyfall.UI
 
             UpdateBars();
             UpdateObjective();
+            UpdatePaintballHUD();
 
             if (toastTimer > 0f)
             {
@@ -461,17 +615,59 @@ namespace Skyfall.UI
 
             if (keyboard.escapeKey.wasPressedThisFrame)
             {
-                if (bagOpen) CloseBag();
+                if (manualOpen) CloseManual();
+                else if (bagOpen) CloseBag();
                 else if (pauseOpen) ClosePause();
                 else OpenPause();
                 return;
             }
 
-            if (!pauseOpen && keyboard.tabKey.wasPressedThisFrame)
+            bool helpPressed = keyboard.hKey.wasPressedThisFrame || keyboard.f1Key.wasPressedThisFrame;
+            if (helpPressed)
+            {
+                if (manualOpen) CloseManual();
+                else OpenManual(fromPause: pauseOpen);
+                return;
+            }
+
+            if (!pauseOpen && !manualOpen && keyboard.tabKey.wasPressedThisFrame)
             {
                 if (bagOpen) CloseBag();
                 else OpenBag();
             }
+        }
+
+        private void OpenManual(bool fromPause)
+        {
+            if (manualView == null) return;
+            manualOpenedFromPause = fromPause;
+            if (bagOpen)
+            {
+                bagOpen = false;
+                bagPanel.SetActive(false);
+            }
+            if (pauseOpen)
+            {
+                pauseOpen = false;
+                pausePanel.SetActive(false);
+            }
+            manualOpen = true;
+            manualView.Root.SetActive(true);
+            ApplyBlocking();
+        }
+
+        private void CloseManual()
+        {
+            if (manualView == null) return;
+            manualOpen = false;
+            manualView.Root.SetActive(false);
+            if (manualOpenedFromPause)
+            {
+                manualOpenedFromPause = false;
+                pauseOpen = true;
+                pausePanel.SetActive(true);
+            }
+            ApplyBlocking();
         }
 
         private void OpenBag()
@@ -504,7 +700,7 @@ namespace Skyfall.UI
 
         private void ApplyBlocking()
         {
-            bool blocked = bagOpen || pauseOpen || deathOpen;
+            bool blocked = bagOpen || pauseOpen || manualOpen || deathOpen;
             GameUIState.BlocksGameplay = blocked;
             Time.timeScale = blocked && !OnlineRoom.Active ? 0f : 1f;
             Cursor.lockState = blocked ? CursorLockMode.None : CursorLockMode.Locked;
@@ -543,8 +739,98 @@ namespace Skyfall.UI
             view.Count.text = slot.Amount > 1 ? "×" + slot.Amount : string.Empty;
         }
 
+        private void UpdatePaintballHUD()
+        {
+            if (paintShooter == null && owner != null)
+                paintShooter = owner.GetComponent<PaintballShooter>();
+
+            bool showCrosshair = !GameUIState.BlocksGameplay && paintShooter != null;
+            if (crosshairRoot != null && crosshairRoot.activeSelf != showCrosshair)
+                crosshairRoot.SetActive(showCrosshair);
+
+            if (hitmarkerTimer > 0f)
+            {
+                hitmarkerTimer = Mathf.Max(0f, hitmarkerTimer - Time.unscaledDeltaTime);
+                if (hitmarkerGroup != null)
+                    hitmarkerGroup.alpha = Mathf.Clamp01(hitmarkerTimer / 0.22f);
+            }
+
+            if (paintShooter == null) return;
+
+            Color c = paintShooter.PaintColor;
+            if (paintColorSwatch != null) paintColorSwatch.color = c;
+            if (crosshairCenterDot != null) crosshairCenterDot.color = c;
+
+            float gap = Mathf.Lerp(10f, 26f, paintShooter.SpreadNormalized);
+            if (crosshairPips[0] != null)
+            {
+                crosshairPips[0].anchoredPosition = new Vector2(0f, gap);
+                crosshairPips[1].anchoredPosition = new Vector2(0f, -gap);
+                crosshairPips[2].anchoredPosition = new Vector2(-gap, 0f);
+                crosshairPips[3].anchoredPosition = new Vector2(gap, 0f);
+            }
+
+            if (paintAmmoText != null)
+            {
+                if (paintShooter.IsReloading)
+                    paintAmmoText.text = "RECARGANDO…";
+                else if (paintShooter.RapidFireRemaining > 0f)
+                    paintAmmoText.text = "∞  RÁFAGA";
+                else
+                    paintAmmoText.text = $"{paintShooter.CurrentAmmo} / {paintShooter.MaxAmmo}";
+            }
+
+            if (paintGrenadeText != null)
+            {
+                paintGrenadeText.text = $"[G/Q] Granadas: {paintShooter.CurrentGrenades}/{paintShooter.MaxGrenades}";
+                paintGrenadeText.color = paintShooter.CurrentGrenades > 0 ? UITheme.Aether : UITheme.TextMuted;
+            }
+
+            if (paintBuffText != null)
+            {
+                string buff = paintShooter.ActivePowerUpLabel;
+                paintBuffText.text = string.IsNullOrEmpty(buff) ? paintShooter.PaintColorName : buff;
+                paintBuffText.color = string.IsNullOrEmpty(buff) ? UITheme.TextMuted : UITheme.Gold;
+            }
+
+            if (paintAmmoFill != null)
+            {
+                paintAmmoFill.color = c;
+                paintAmmoFill.fillAmount = paintShooter.IsReloading
+                    ? paintShooter.ReloadProgress01
+                    : (paintShooter.MaxAmmo > 0 ? (float)paintShooter.CurrentAmmo / paintShooter.MaxAmmo : 0f);
+            }
+
+            if (paintStatusText != null)
+            {
+                paintStatusText.text = OnlineRoom.Active
+                    ? "R: Recarga · G: Granada"
+                    : "[C] Color · [R] Recarga";
+            }
+
+            if (paintScoreText != null)
+            {
+                if (OnlineRoom.Active && OnlinePlayer.ActivePlayers.Count > 0)
+                {
+                    int myScore = OnlinePlayer.Local != null ? OnlinePlayer.Local.PaintballScore.Value : 0;
+                    int rivalScore = 0;
+                    for (int i = 0; i < OnlinePlayer.ActivePlayers.Count; i++)
+                    {
+                        var p = OnlinePlayer.ActivePlayers[i];
+                        if (p != null && p != OnlinePlayer.Local) rivalScore = p.PaintballScore.Value;
+                    }
+                    paintScoreText.text = $"Marcador {myScore} - {rivalScore}";
+                }
+                else
+                {
+                    paintScoreText.text = $"Dianas {PaintballTarget.TotalTargetsHit}";
+                }
+            }
+        }
+
         private void OnDestroy()
         {
+            PaintballProjectile.LocalShotLanded -= OnLocalShotLanded;
             if (inventory != null) inventory.Changed -= RefreshSlots;
 
             if (Time.timeScale == 0f) Time.timeScale = 1f;

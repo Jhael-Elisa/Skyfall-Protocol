@@ -53,6 +53,7 @@ namespace Skyfall.UI
         public Button ContinueButton;
         public Button NewGameButton;
         public Button CoopButton;
+        public Button ManualButton;
         public Button SettingsButton;
         public Button CreditsButton;
         public Button QuitButton;
@@ -60,6 +61,7 @@ namespace Skyfall.UI
         public Text StatusText;
         public Text VersionText;
         public SettingsControls Settings;
+        public MenuPanel Manual;
         public MenuPanel Credits;
         public MenuPanel Coop;
         public CanvasGroup FadeOverlay;

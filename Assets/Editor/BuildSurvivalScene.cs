@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Skyfall.Interaction;
+using Skyfall.Paintball;
 using Skyfall.Player.Movement;
 using Skyfall.Survival;
 using Skyfall.UI;
@@ -213,6 +214,7 @@ namespace Skyfall.EditorTools
             if (player.GetComponent<Inventory>() == null) player.AddComponent<Inventory>();
             if (player.GetComponent<SurvivalStats>() == null) player.AddComponent<SurvivalStats>();
             if (player.GetComponent<SurvivalController>() == null) player.AddComponent<SurvivalController>();
+            if (player.GetComponent<PaintballShooter>() == null) player.AddComponent<PaintballShooter>();
 
             if (prefabInstance) PrefabUtility.RecordPrefabInstancePropertyModifications(player);
         }

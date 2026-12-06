@@ -15,6 +15,12 @@ namespace Skyfall.Player.Input
         public bool DivePressed { get; private set; }
         public bool InteractPressed { get; private set; }
         public bool ToggleViewPressed { get; private set; }
+        public bool FirePressed { get; private set; }
+        public bool FireHeld { get; private set; }
+        public bool AimHeld { get; private set; }
+        public bool ReloadPressed { get; private set; }
+        public bool CyclePaintColorPressed { get; private set; }
+        public bool ThrowGrenadePressed { get; private set; }
         public int HotbarPressed { get; private set; }
 
         private void Update()
@@ -37,12 +43,20 @@ namespace Skyfall.Player.Input
             Move = Vector2.ClampMagnitude(new Vector2(
                 (keyboard.dKey.isPressed ? 1f : 0f) - (keyboard.aKey.isPressed ? 1f : 0f),
                 (keyboard.wKey.isPressed ? 1f : 0f) - (keyboard.sKey.isPressed ? 1f : 0f)), 1f);
-            Look = mouse != null && Cursor.lockState == CursorLockMode.Locked ? mouse.delta.ReadValue() : Vector2.zero;
+            bool pointerLocked = Cursor.lockState == CursorLockMode.Locked;
+            Look = mouse != null && pointerLocked ? mouse.delta.ReadValue() : Vector2.zero;
             SprintHeld = keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed;
             JumpPressed = keyboard.spaceKey.wasPressedThisFrame;
             DivePressed = keyboard.fKey.wasPressedThisFrame;
             InteractPressed = keyboard.eKey.wasPressedThisFrame;
             ToggleViewPressed = keyboard.vKey.wasPressedThisFrame;
+            FirePressed = mouse != null && pointerLocked && mouse.leftButton.wasPressedThisFrame;
+            FireHeld = mouse != null && pointerLocked && mouse.leftButton.isPressed;
+            AimHeld = mouse != null && pointerLocked && mouse.rightButton.isPressed;
+            ReloadPressed = keyboard.rKey.wasPressedThisFrame;
+            CyclePaintColorPressed = keyboard.cKey.wasPressedThisFrame;
+            ThrowGrenadePressed = keyboard.gKey.wasPressedThisFrame || keyboard.qKey.wasPressedThisFrame ||
+                                  (mouse != null && pointerLocked && mouse.middleButton.wasPressedThisFrame);
 
             HotbarPressed = 0;
             if (keyboard.digit1Key.wasPressedThisFrame) HotbarPressed = 1;
@@ -61,6 +75,12 @@ namespace Skyfall.Player.Input
             DivePressed = false;
             InteractPressed = false;
             ToggleViewPressed = false;
+            FirePressed = false;
+            FireHeld = false;
+            AimHeld = false;
+            ReloadPressed = false;
+            CyclePaintColorPressed = false;
+            ThrowGrenadePressed = false;
             HotbarPressed = 0;
         }
     }

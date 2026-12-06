@@ -45,6 +45,7 @@ namespace Skyfall.UI
             BuildProfileChip(root);
             BuildMainPanel(root, view);
             view.Settings = BuildSettings(root);
+            view.Manual = BuildManual(root);
             view.Credits = BuildCredits(root);
             view.Coop = BuildCoop(root);
 
@@ -149,18 +150,19 @@ namespace Skyfall.UI
             Place(tagline.rectTransform, 0f, 252f, 540f, 64f);
 
             var divider = CreateImage(content, "Divider", UITheme.White, UITheme.Line);
-            Place(divider.rectTransform, 0f, 344f, 540f, 1f);
+            Place(divider.rectTransform, 0f, 332f, 540f, 1f);
 
-            view.ContinueButton = MenuButton(content, "01", "CONTINUAR", 374f);
-            view.NewGameButton = MenuButton(content, "02", "NUEVA EXPEDICIÓN", 444f);
-            view.CoopButton = MenuButton(content, "03", "COOPERATIVO", 514f);
-            view.SettingsButton = MenuButton(content, "04", "AJUSTES", 584f);
-            view.CreditsButton = MenuButton(content, "05", "CRÉDITOS", 654f);
-            view.QuitButton = MenuButton(content, "06", "SALIR", 724f);
+            view.ContinueButton = MenuButton(content, "01", "CONTINUAR", 352f);
+            view.NewGameButton = MenuButton(content, "02", "NUEVA EXPEDICIÓN", 414f);
+            view.CoopButton = MenuButton(content, "03", "COOPERATIVO", 476f);
+            view.ManualButton = MenuButton(content, "04", "MANUAL", 538f);
+            view.SettingsButton = MenuButton(content, "05", "AJUSTES", 600f);
+            view.CreditsButton = MenuButton(content, "06", "CRÉDITOS", 662f);
+            view.QuitButton = MenuButton(content, "07", "SALIR", 724f);
             view.NavigationButtons = new[]
             {
                 view.ContinueButton, view.NewGameButton, view.CoopButton,
-                view.SettingsButton, view.CreditsButton, view.QuitButton
+                view.ManualButton, view.SettingsButton, view.CreditsButton, view.QuitButton
             };
 
             view.StatusText = CreateLabel(content, "Status", "SIN EXPEDICIÓN PREVIA", 13, UITheme.Gold,
@@ -214,6 +216,17 @@ namespace Skyfall.UI
             Place(note.rectTransform, 0f, 668f, 500f, 18f);
 
             return controls;
+        }
+
+        private static MenuPanel BuildManual(RectTransform root)
+        {
+            var panel = SecondaryPanel(root, "Manual Panel", "MANUAL DE CAMPO",
+                "CONTROLES · PAINTBALL · SUPERVIVENCIA · SALAS ONLINE", out RectTransform content, 960f);
+
+            var container = CreateRect(content, "ManualBody");
+            Place(container, 0f, 108f, 868f, 590f);
+            GameManualUI.BuildEmbedded(container);
+            return panel;
         }
 
         private static MenuPanel BuildCredits(RectTransform root)
@@ -275,13 +288,14 @@ namespace Skyfall.UI
         }
 
         private static MenuPanel SecondaryPanel(RectTransform root, string name, string title, string subtitle,
-            out RectTransform content)
+            out RectTransform content, float panelWidth = SecondaryPanelWidth)
         {
+            float contentWidth = panelWidth - 92f;
             var panel = CreateRect(root, name);
             panel.anchorMin = new Vector2(1f, 0f);
             panel.anchorMax = new Vector2(1f, 1f);
             panel.pivot = new Vector2(1f, 0.5f);
-            panel.sizeDelta = new Vector2(SecondaryPanelWidth, -160f);
+            panel.sizeDelta = new Vector2(panelWidth, -160f);
             panel.anchoredPosition = new Vector2(-SideMargin, 0f);
 
             var background = panel.gameObject.AddComponent<Image>();
@@ -298,21 +312,21 @@ namespace Skyfall.UI
             content.anchorMax = new Vector2(0f, 1f);
             content.pivot = new Vector2(0f, 1f);
             content.anchoredPosition = new Vector2(46f, -42f);
-            content.sizeDelta = new Vector2(688f, 700f);
-            panel.gameObject.AddComponent<PanelFit>().Configure(content, new Vector2(780f, 778f));
+            content.sizeDelta = new Vector2(contentWidth, 700f);
+            panel.gameObject.AddComponent<PanelFit>().Configure(content, new Vector2(panelWidth, 778f));
 
             var header = CreateLabel(content, "Title", title, 32, UITheme.TextPrimary, TextAnchor.UpperLeft,
                 FontStyle.Bold);
-            Place(header.rectTransform, 0f, 0f, 520f, 44f);
+            Place(header.rectTransform, 0f, 0f, contentWidth - 168f, 44f);
 
             var sub = CreateLabel(content, "Subtitle", subtitle, 12, UITheme.TextMuted, TextAnchor.UpperLeft,
                 FontStyle.Bold);
-            Place(sub.rectTransform, 0f, 44f, 520f, 20f);
+            Place(sub.rectTransform, 0f, 44f, contentWidth - 168f, 20f);
 
             var divider = CreateImage(content, "Divider", UITheme.White, UITheme.Line);
-            Place(divider.rectTransform, 0f, 92f, 688f, 1f);
+            Place(divider.rectTransform, 0f, 92f, contentWidth, 1f);
 
-            var back = OutlinedButton(content, "Back", "VOLVER", 538f, 0f, 150f, 40f);
+            var back = OutlinedButton(content, "Back", "VOLVER", contentWidth - 150f, 0f, 150f, 40f);
 
             return new MenuPanel
             {

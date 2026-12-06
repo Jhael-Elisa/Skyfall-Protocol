@@ -1,6 +1,7 @@
 using System;
 using Skyfall.Core;
 using Skyfall.Interaction;
+using Skyfall.Paintball;
 using Skyfall.Player.Input;
 using Skyfall.UI;
 using UnityEngine;
@@ -47,8 +48,12 @@ namespace Skyfall.Survival
 
         private void Start()
         {
+            var shooter = GetComponent<PaintballShooter>();
+            if (shooter == null) shooter = gameObject.AddComponent<PaintballShooter>();
+
             hud = SurvivalHUD.Ensure(this);
             hud.Bind(stats, inventory);
+            hud.BindPaintball(shooter);
 
             PlayerInteraction.ItemPickedUp += OnItemPickedUp;
             stats.Died += OnDied;

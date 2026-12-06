@@ -29,6 +29,17 @@ namespace Skyfall.Player.CameraRig
         [Tooltip("Suavizado (1/s) con el que la cámara sigue la altura de la cabeza durante el slide.")]
         [SerializeField, Min(1f)] private float slideEyeFollowSpeed = 25f;
 
+        [Header("Apuntado (Clic derecho)")]
+        [SerializeField] private float aimDistance = 2.05f;
+        [SerializeField] private Vector3 aimShoulderOffset = new Vector3(0.52f, 0.14f, 0f);
+        [SerializeField, Range(30f, 75f)] private float aimFov = 48f;
+        [SerializeField, Min(1f)] private float aimBlendSpeed = 12f;
+
+        private Camera _camera;
+        private float _baseFov = 60f;
+        private float _aimBlend;
+        private float _recoilPitch;
+        private float _recoilYaw;
         private IPlayerInputSource _input;
         private PlayerMotor _motor;
         private CharacterController _capsule;
@@ -52,6 +63,15 @@ namespace Skyfall.Player.CameraRig
         private AnimatorCullingMode _previousCullingMode;
         private bool _cullingOverridden;
         private readonly RaycastHit[] _collisionHits = new RaycastHit[16];
+
+        public bool IsFirstPerson => _firstPerson;
+        public float AimBlend => _aimBlend;
+
+        public void AddRecoil(float pitchDegrees, float yawDegrees)
+        {
+            _recoilPitch += pitchDegrees;
+            _recoilYaw += yawDegrees;
+        }
 
         public void Configure(Transform followTarget, MonoBehaviour inputSource)
         {
@@ -121,6 +141,9 @@ namespace Skyfall.Player.CameraRig
 
         private void Awake()
         {
+            _camera = GetComponent<Camera>();
+            if (_camera != null) _baseFov = _camera.fieldOfView;
+
             if (target == null)
             {
                 PlayerMotor player = FindAnyObjectByType<PlayerMotor>();
@@ -155,8 +178,21 @@ namespace Skyfall.Player.CameraRig
         {
             if (target == null || _input == null) return;
             if (_input.ToggleViewPressed) SetFirstPerson(!_firstPerson);
-            _yaw += _input.Look.x * sensitivity;
-            _pitch = Mathf.Clamp(_pitch - _input.Look.y * sensitivity,
+
+            float aimTarget = _input.AimHeld ? 1f : 0f;
+            _aimBlend = Mathf.Lerp(_aimBlend, aimTarget, 1f - Mathf.Exp(-aimBlendSpeed * Time.deltaTime));
+            if (_camera != null)
+                _camera.fieldOfView = Mathf.Lerp(_baseFov, aimFov, _aimBlend);
+
+            float recoilStep = 1f - Mathf.Exp(-18f * Time.deltaTime);
+            float consumePitch = _recoilPitch * recoilStep;
+            float consumeYaw = _recoilYaw * recoilStep;
+            _recoilPitch -= consumePitch;
+            _recoilYaw -= consumeYaw;
+
+            float sensScale = Mathf.Lerp(1f, 0.72f, _aimBlend);
+            _yaw += _input.Look.x * sensitivity * sensScale + consumeYaw;
+            _pitch = Mathf.Clamp(_pitch - _input.Look.y * sensitivity * sensScale - consumePitch,
                 _firstPerson ? -85f : minPitch, _firstPerson ? 85f : maxPitch);
             transform.rotation = Quaternion.Euler(_pitch, _yaw, 0f);
         }
@@ -200,7 +236,9 @@ namespace Skyfall.Player.CameraRig
                 return;
             }
             Quaternion orbit = Quaternion.Euler(_pitch, _yaw, 0f);
-            Vector3 targetFocus = target.position + targetOffset;
+            Vector3 shoulderWorld = orbit * Vector3.Lerp(Vector3.zero, new Vector3(aimShoulderOffset.x, 0f, 0f), _aimBlend)
+                                  + Vector3.up * (aimShoulderOffset.y * _aimBlend);
+            Vector3 targetFocus = target.position + targetOffset + shoulderWorld;
             if (!_hasFocus)
             {
                 _smoothedFocus = targetFocus;
@@ -209,8 +247,9 @@ namespace Skyfall.Player.CameraRig
             _smoothedFocus = Vector3.SmoothDamp(_smoothedFocus, targetFocus, ref _focusVelocity,
                 followSmoothTime, Mathf.Infinity, Time.deltaTime);
 
+            float desiredDistance = Mathf.Lerp(distance, aimDistance, _aimBlend);
             Vector3 direction = -(orbit * Vector3.forward);
-            float safeDistance = GetSafeDistance(_smoothedFocus, direction);
+            float safeDistance = GetSafeDistance(_smoothedFocus, direction, desiredDistance);
             if (safeDistance < _currentDistance)
             {
                 // Pull in immediately when a wall blocks the camera to prevent clipping and jitter.
@@ -239,11 +278,11 @@ namespace Skyfall.Player.CameraRig
             _head = _animator.GetBoneTransform(HumanBodyBones.Head);
         }
 
-        private float GetSafeDistance(Vector3 focus, Vector3 direction)
+        private float GetSafeDistance(Vector3 focus, Vector3 direction, float maxDistance)
         {
-            float safeDistance = distance;
+            float safeDistance = maxDistance;
             int hitCount = Physics.SphereCastNonAlloc(focus, collisionRadius, direction,
-                _collisionHits, distance, collisionLayers, QueryTriggerInteraction.Ignore);
+                _collisionHits, maxDistance, collisionLayers, QueryTriggerInteraction.Ignore);
 
             for (int i = 0; i < hitCount; i++)
             {
