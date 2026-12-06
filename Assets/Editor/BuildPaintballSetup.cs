@@ -347,28 +347,40 @@ namespace Skyfall.EditorTools
                     bunkerDark, targetWhite, moving);
             }
 
-            // --- Mejoras de Paintball Royale: Trampolines, Trampas Explosivas y Power-Ups ---
-            Material bounceCyan = CreateSavedMaterial("BouncePadCyan", lit, new Color(0.12f, 0.92f, 0.98f, 1f), 0.8f);
-            bounceCyan.EnableKeyword("_EMISSION");
-            if (bounceCyan.HasProperty("_EmissionColor"))
-                bounceCyan.SetColor("_EmissionColor", new Color(0.06f, 0.48f, 0.55f, 1f));
+            // --- Mejoras de Paintball Royale: Prefabs importados en Assets/02_Prefabs/PaintBallPrefabs/PowerUps ---
+            const string powerUpsRoot = "Assets/02_Prefabs/PaintBallPrefabs/PowerUps";
 
-            Material trapOrange = CreateSavedMaterial("BarrelTrapOrange", lit, new Color(1.00f, 0.42f, 0.08f, 1f), 0.65f);
-            Material trapBand = CreateSavedMaterial("BarrelTrapBand", lit, new Color(0.96f, 0.16f, 0.36f, 1f), 0.7f);
+            GameObject bouncePrefab = EnsureBouncePadPrefab(
+                $"{powerUpsRoot}/TrampolinDeImpulso", "TrampolinDeImpulso.obj", "TrampolinDeImpulso.prefab");
+
+            GameObject barrelPrefab = EnsureBarrelTrapPrefab(
+                $"{powerUpsRoot}/Barril", "Barril.obj", "BarrilExplosivo.prefab");
+
+            var powerUpPrefabs = new System.Collections.Generic.Dictionary<PaintPowerUpType, GameObject>
+            {
+                [PaintPowerUpType.SpeedBoost] = EnsurePowerUpPrefab(
+                    $"{powerUpsRoot}/Turbo de Velocidad", "TurboVelocidad.obj", "TurboVelocidad.prefab", PaintPowerUpType.SpeedBoost, bunkerDark),
+                [PaintPowerUpType.RapidFire] = EnsurePowerUpPrefab(
+                    $"{powerUpsRoot}/Ráfaga Infinita", "RafagaInfinita.obj", "RafagaInfinita.prefab", PaintPowerUpType.RapidFire, bunkerDark),
+                [PaintPowerUpType.GrenadePack] = EnsurePowerUpPrefab(
+                    $"{powerUpsRoot}/Pack de Granadas", "PackDeGranadas.obj", "PackDeGranadas.prefab", PaintPowerUpType.GrenadePack, bunkerDark),
+                [PaintPowerUpType.PaintShield] = EnsurePowerUpPrefab(
+                    $"{powerUpsRoot}/EscudoDePintura", "EscudoDePintura.obj", "EscudoDePintura.prefab", PaintPowerUpType.PaintShield, bunkerDark)
+            };
 
             // 2 Trampolines laterales para saltar por encima de los búnkeres y disparar desde el aire
-            BuildBouncePad(arenaRoot.transform, terrain, "Trampolin_Izquierdo",
-                arenaCenter - dir * 0.5f - side * 5.8f, arenaRoot.transform.rotation, bunkerDark, bounceCyan);
-            BuildBouncePad(arenaRoot.transform, terrain, "Trampolin_Derecho",
-                arenaCenter - dir * 0.5f + side * 5.8f, arenaRoot.transform.rotation, bunkerDark, bounceCyan);
+            SpawnArenaPrefab(arenaRoot.transform, scene, terrain, bouncePrefab, "Trampolin_Izquierdo",
+                arenaCenter - dir * 0.5f - side * 5.8f, arenaRoot.transform.rotation);
+            SpawnArenaPrefab(arenaRoot.transform, scene, terrain, bouncePrefab, "Trampolin_Derecho",
+                arenaCenter - dir * 0.5f + side * 5.8f, arenaRoot.transform.rotation);
 
             // 3 Barriles / Trampas ambientales explosivas de pintura junto a coberturas
-            BuildBarrelTrap(arenaRoot.transform, terrain, "TrampaBarril_1",
-                arenaCenter + dir * 3.8f - side * 2.2f, trapOrange, trapBand, new Color(1f, 0.55f, 0.10f, 1f));
-            BuildBarrelTrap(arenaRoot.transform, terrain, "TrampaBarril_2",
-                arenaCenter + dir * 3.8f + side * 2.2f, trapOrange, trapBand, new Color(0.96f, 0.18f, 0.48f, 1f));
-            BuildBarrelTrap(arenaRoot.transform, terrain, "TrampaBarril_Centro",
-                arenaCenter + dir * 8.8f, trapOrange, trapBand, new Color(0.55f, 0.96f, 0.16f, 1f));
+            SpawnBarrelInstance(arenaRoot.transform, scene, terrain, barrelPrefab, "TrampaBarril_1",
+                arenaCenter + dir * 3.8f - side * 2.2f, new Color(1f, 0.55f, 0.10f, 1f));
+            SpawnBarrelInstance(arenaRoot.transform, scene, terrain, barrelPrefab, "TrampaBarril_2",
+                arenaCenter + dir * 3.8f + side * 2.2f, new Color(0.96f, 0.18f, 0.48f, 1f));
+            SpawnBarrelInstance(arenaRoot.transform, scene, terrain, barrelPrefab, "TrampaBarril_Centro",
+                arenaCenter + dir * 8.8f, new Color(0.55f, 0.96f, 0.16f, 1f));
 
             // 4 Estaciones de Power-Ups con reaparición (Turbo, Ráfaga, Granadas y Escudo)
             PaintPowerUpType[] types =
@@ -387,13 +399,63 @@ namespace Skyfall.EditorTools
             };
             for (int i = 0; i < types.Length; i++)
             {
-                Material puMat = CreateSavedMaterial($"PowerUp_{types[i]}", lit, PaintballPowerUp.ColorFor(types[i]), 0.85f);
-                puMat.EnableKeyword("_EMISSION");
-                if (puMat.HasProperty("_EmissionColor"))
-                    puMat.SetColor("_EmissionColor", PaintballPowerUp.ColorFor(types[i]) * 0.65f);
+                if (powerUpPrefabs.TryGetValue(types[i], out GameObject puPrefab) && puPrefab != null)
+                {
+                    SpawnArenaPrefab(arenaRoot.transform, scene, terrain, puPrefab, $"PowerUp_{types[i]}",
+                        arenaCenter + powerOffsets[i], arenaRoot.transform.rotation);
+                }
+            }
 
-                BuildPowerUpNode(arenaRoot.transform, terrain, $"PowerUp_{types[i]}",
-                    arenaCenter + powerOffsets[i], types[i], bunkerDark, puMat);
+            // Si el usuario también arrastró manualmente los .obj crudos a la escena, los sustituimos en su misma posición
+            // por su Prefab funcional completo (con colliders sólidos, texturas URP y script activo).
+            UpgradeRawSceneObjects(scene, powerUpsRoot, bouncePrefab, barrelPrefab, powerUpPrefabs);
+        }
+
+        private static void UpgradeRawSceneObjects(
+            Scene scene,
+            string powerUpsRoot,
+            GameObject bouncePrefab,
+            GameObject barrelPrefab,
+            System.Collections.Generic.Dictionary<PaintPowerUpType, GameObject> powerUpPrefabs)
+        {
+            var mapping = new System.Collections.Generic.Dictionary<string, GameObject>(System.StringComparer.OrdinalIgnoreCase)
+            {
+                [$"{powerUpsRoot}/Barril/Barril.obj"] = barrelPrefab,
+                [$"{powerUpsRoot}/TrampolinDeImpulso/TrampolinDeImpulso.obj"] = bouncePrefab,
+                [$"{powerUpsRoot}/Turbo de Velocidad/TurboVelocidad.obj"] = powerUpPrefabs[PaintPowerUpType.SpeedBoost],
+                [$"{powerUpsRoot}/Ráfaga Infinita/RafagaInfinita.obj"] = powerUpPrefabs[PaintPowerUpType.RapidFire],
+                [$"{powerUpsRoot}/Pack de Granadas/PackDeGranadas.obj"] = powerUpPrefabs[PaintPowerUpType.GrenadePack],
+                [$"{powerUpsRoot}/EscudoDePintura/EscudoDePintura.obj"] = powerUpPrefabs[PaintPowerUpType.PaintShield]
+            };
+
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                if (root == null || root.name == ArenaRootName) continue;
+
+                // Limpia un posible objeto vacío temporal sin hijos con malla
+                if (root.name == "TrampolinDeImpulso" && root.GetComponentInChildren<Renderer>(true) == null)
+                {
+                    Object.DestroyImmediate(root);
+                    continue;
+                }
+
+                string srcPath = PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(root);
+                if (string.IsNullOrEmpty(srcPath)) continue;
+
+                if (mapping.TryGetValue(srcPath, out GameObject targetPrefab) && targetPrefab != null)
+                {
+                    Vector3 pos = root.transform.position;
+                    Quaternion rot = root.transform.rotation;
+                    Transform parent = root.transform.parent;
+                    string originalName = root.name;
+
+                    Object.DestroyImmediate(root);
+
+                    var upgraded = (GameObject)PrefabUtility.InstantiatePrefab(targetPrefab, scene);
+                    upgraded.name = originalName;
+                    upgraded.transform.SetParent(parent, true);
+                    upgraded.transform.SetPositionAndRotation(pos, rot);
+                }
             }
         }
 
@@ -464,108 +526,226 @@ namespace Skyfall.EditorTools
             target.Configure(pivot.transform, plateRenderer, moving);
         }
 
-        private static void BuildBouncePad(Transform parent, Terrain terrain, string name, Vector3 worldPos,
-            Quaternion rot, Material frameMat, Material membraneMat)
+        private static Material EnsureFolderPbrMaterial(string folderPath, string matName)
         {
-            float groundY = SampleGround(terrain, worldPos);
-            var root = new GameObject(name);
-            root.transform.SetParent(parent, true);
-            root.transform.position = new Vector3(worldPos.x, groundY, worldPos.z);
-            root.transform.rotation = rot;
+            string normalPath = $"{folderPath}/texture_pbr_20250901_normal.png";
+            var normalImporter = AssetImporter.GetAtPath(normalPath) as TextureImporter;
+            if (normalImporter != null && normalImporter.textureType != TextureImporterType.NormalMap)
+            {
+                normalImporter.textureType = TextureImporterType.NormalMap;
+                normalImporter.SaveAndReimport();
+            }
 
-            var trigger = root.AddComponent<SphereCollider>();
-            trigger.isTrigger = true;
-            trigger.center = new Vector3(0f, 0.35f, 0f);
-            trigger.radius = 1.05f;
+            Shader lit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            string matPath = $"{folderPath}/{matName}.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+            if (mat == null)
+            {
+                mat = new Material(lit) { name = matName, enableInstancing = true };
+                AssetDatabase.CreateAsset(mat, matPath);
+            }
+            else if (mat.shader != lit)
+            {
+                mat.shader = lit;
+            }
 
-            GameObject ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            ring.name = "Frame";
-            ring.transform.SetParent(root.transform, false);
-            ring.transform.localPosition = new Vector3(0f, 0.12f, 0f);
-            ring.transform.localScale = new Vector3(2.1f, 0.12f, 2.1f);
-            ring.GetComponent<MeshRenderer>().sharedMaterial = frameMat;
+            var baseTex = AssetDatabase.LoadAssetAtPath<Texture2D>($"{folderPath}/texture_pbr_20250901.png");
+            var normalTex = AssetDatabase.LoadAssetAtPath<Texture2D>(normalPath);
+            var metallicTex = AssetDatabase.LoadAssetAtPath<Texture2D>($"{folderPath}/texture_pbr_20250901_metallic.png");
 
-            GameObject membrane = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            membrane.name = "Membrane";
-            Object.DestroyImmediate(membrane.GetComponent<Collider>());
-            membrane.transform.SetParent(root.transform, false);
-            membrane.transform.localPosition = new Vector3(0f, 0.23f, 0f);
-            membrane.transform.localScale = new Vector3(1.75f, 0.06f, 1.75f);
-            membrane.GetComponent<MeshRenderer>().sharedMaterial = membraneMat;
+            if (baseTex != null)
+            {
+                if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", baseTex);
+                if (mat.HasProperty("_MainTex")) mat.SetTexture("_MainTex", baseTex);
+            }
+            if (normalTex != null && mat.HasProperty("_BumpMap"))
+            {
+                mat.SetTexture("_BumpMap", normalTex);
+                mat.EnableKeyword("_NORMALMAP");
+            }
+            if (metallicTex != null && mat.HasProperty("_MetallicGlossMap"))
+            {
+                mat.SetTexture("_MetallicGlossMap", metallicTex);
+                mat.EnableKeyword("_METALLICSPECGLOSSMAP");
+            }
 
-            var pad = root.AddComponent<PaintballBouncePad>();
-            pad.Configure(membrane.transform, 13.2f, 3.5f);
+            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", Color.white);
+            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.55f);
+            if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", 0.55f);
+
+            EditorUtility.SetDirty(mat);
+            return mat;
         }
 
-        private static void BuildBarrelTrap(Transform parent, Terrain terrain, string name, Vector3 worldPos,
-            Material bodyMat, Material stripeMat, Color explosionPaintColor)
+        private static GameObject InstantiateModelWithMaterial(string folderPath, string objFileName, string matName,
+            Transform parent, float uniformScale, Vector3 localOffset)
         {
-            float groundY = SampleGround(terrain, worldPos);
-            var root = new GameObject(name);
-            root.transform.SetParent(parent, true);
-            root.transform.position = new Vector3(worldPos.x, groundY, worldPos.z);
+            string modelPath = $"{folderPath}/{objFileName}";
+            var modelAsset = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
+            if (modelAsset == null)
+            {
+                Debug.LogWarning("[Skyfall Paintball] No se encontró el modelo: " + modelPath);
+                return null;
+            }
 
-            var hitCol = root.AddComponent<CapsuleCollider>();
-            hitCol.center = new Vector3(0f, 0.58f, 0f);
-            hitCol.radius = 0.42f;
-            hitCol.height = 1.18f;
+            Material mat = EnsureFolderPbrMaterial(folderPath, matName);
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(modelAsset);
+            instance.name = "ModelVisual";
+            instance.transform.SetParent(parent, false);
+            instance.transform.localScale = Vector3.one * uniformScale;
+            instance.transform.localPosition = localOffset;
+            instance.transform.localRotation = Quaternion.identity;
+
+            foreach (Renderer r in instance.GetComponentsInChildren<Renderer>(true))
+                r.sharedMaterial = mat;
+
+            return instance;
+        }
+
+        private static GameObject EnsureBouncePadPrefab(string folderPath, string objFile, string prefabFile)
+        {
+            var root = new GameObject("TrampolinDeImpulso");
+
+            // El modelo original mide ~3.0m x 2.45m; a escala 0.72 queda en ~2.18m de ancho con plataforma pisable de ~0.26m
+            GameObject model = InstantiateModelWithMaterial(folderPath, objFile, "TrampolinMat",
+                root.transform, 0.72f, new Vector3(0.02f, 0f, -0.30f));
+
+            // 1. Colliders sólidos compuestos (plataforma pisable baja + respaldo trasero alto para que no se pueda atravesar)
+            var basePlatformCol = root.AddComponent<BoxCollider>();
+            basePlatformCol.isTrigger = false;
+            basePlatformCol.center = new Vector3(0f, 0.13f, 0.10f);
+            basePlatformCol.size = new Vector3(2.15f, 0.26f, 2.05f);
+
+            var backWallCol = root.AddComponent<BoxCollider>();
+            backWallCol.isTrigger = false;
+            backWallCol.center = new Vector3(0.18f, 0.90f, -0.72f);
+            backWallCol.size = new Vector3(1.35f, 1.75f, 0.36f);
+
+            // 2. Trigger de impulso sobre la plataforma central
+            var trigger = root.AddComponent<SphereCollider>();
+            trigger.isTrigger = true;
+            trigger.center = new Vector3(0f, 0.45f, 0.14f);
+            trigger.radius = 1.15f;
+
+            var pad = root.AddComponent<PaintballBouncePad>();
+            pad.Configure(model != null ? model.transform : null, 15.5f, 5.2f);
+
+            string prefabPath = $"{folderPath}/{prefabFile}";
+            GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
+            Object.DestroyImmediate(root);
+            return saved;
+        }
+
+        private static GameObject EnsureBarrelTrapPrefab(string folderPath, string objFile, string prefabFile)
+        {
+            var root = new GameObject("BarrilExplosivo");
 
             var visuals = new GameObject("Visuals");
             visuals.transform.SetParent(root.transform, false);
 
-            GameObject drum = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            drum.name = "Drum";
-            Object.DestroyImmediate(drum.GetComponent<Collider>());
-            drum.transform.SetParent(visuals.transform, false);
-            drum.transform.localPosition = new Vector3(0f, 0.56f, 0f);
-            drum.transform.localScale = new Vector3(0.76f, 0.56f, 0.76f);
-            drum.GetComponent<MeshRenderer>().sharedMaterial = bodyMat;
+            // Barril.obj tiene altura 1.767m y centro (-0.088, 0.884, 0.015). A escala 0.72 mide ~1.27m de alto
+            InstantiateModelWithMaterial(folderPath, objFile, "BarrilMat",
+                visuals.transform, 0.72f, new Vector3(0.063f, 0f, -0.01f));
 
-            GameObject band = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            band.name = "HazardBand";
-            Object.DestroyImmediate(band.GetComponent<Collider>());
-            band.transform.SetParent(visuals.transform, false);
-            band.transform.localPosition = new Vector3(0f, 0.56f, 0f);
-            band.transform.localScale = new Vector3(0.80f, 0.14f, 0.80f);
-            band.GetComponent<MeshRenderer>().sharedMaterial = stripeMat;
+            // Collider sólido (CapsuleCollider no-trigger): impide traspasar el barril a pie y recibe disparos de pintura
+            var solidCol = root.AddComponent<CapsuleCollider>();
+            solidCol.isTrigger = false;
+            solidCol.center = new Vector3(0f, 0.64f, 0f);
+            solidCol.radius = 0.50f;
+            solidCol.height = 1.28f;
 
             var trap = root.AddComponent<PaintballBarrelTrap>();
-            trap.Configure(explosionPaintColor, visuals);
+            trap.Configure(new Color(1f, 0.55f, 0.12f, 1f), visuals);
+
+            string prefabPath = $"{folderPath}/{prefabFile}";
+            GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
+            Object.DestroyImmediate(root);
+            return saved;
         }
 
-        private static void BuildPowerUpNode(Transform parent, Terrain terrain, string name, Vector3 worldPos,
-            PaintPowerUpType type, Material baseMat, Material orbMat)
+        private static GameObject EnsurePowerUpPrefab(string folderPath, string objFile, string prefabFile,
+            PaintPowerUpType type, Material pedestalMat)
         {
-            float groundY = SampleGround(terrain, worldPos);
-            var root = new GameObject(name);
-            root.transform.SetParent(parent, true);
-            root.transform.position = new Vector3(worldPos.x, groundY, worldPos.z);
+            string baseName = Path.GetFileNameWithoutExtension(prefabFile);
+            var root = new GameObject(baseName);
 
-            var trigger = root.AddComponent<SphereCollider>();
-            trigger.isTrigger = true;
-            trigger.center = new Vector3(0f, 0.85f, 0f);
-            trigger.radius = 0.85f;
-
+            // Pedestal sólido en el suelo (no traspasable lateralmente, escalable)
             GameObject pad = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             pad.name = "Pedestal";
             Object.DestroyImmediate(pad.GetComponent<Collider>());
             pad.transform.SetParent(root.transform, false);
             pad.transform.localPosition = new Vector3(0f, 0.05f, 0f);
             pad.transform.localScale = new Vector3(0.95f, 0.05f, 0.95f);
-            pad.GetComponent<MeshRenderer>().sharedMaterial = baseMat;
+            pad.GetComponent<MeshRenderer>().sharedMaterial = pedestalMat;
 
-            PrimitiveType gemShape = type == PaintPowerUpType.GrenadePack ? PrimitiveType.Sphere : PrimitiveType.Cube;
-            GameObject visual = GameObject.CreatePrimitive(gemShape);
-            visual.name = "Visual";
-            Object.DestroyImmediate(visual.GetComponent<Collider>());
-            visual.transform.SetParent(root.transform, false);
-            visual.transform.localPosition = new Vector3(0f, 0.95f, 0f);
-            visual.transform.localRotation = Quaternion.Euler(35f, 45f, 35f);
-            visual.transform.localScale = Vector3.one * 0.38f;
-            visual.GetComponent<MeshRenderer>().sharedMaterial = orbMat;
+            var visualPivot = new GameObject("Visual");
+            visualPivot.transform.SetParent(root.transform, false);
+            visualPivot.transform.localPosition = new Vector3(0f, 0.38f, 0f);
+
+            // Modelos miden entre 0.58m y 0.94m; a escala 0.78 lucen con presencia clara y proporcionada
+            GameObject model = InstantiateModelWithMaterial(folderPath, objFile, baseName + "_Mat",
+                visualPivot.transform, 0.78f, Vector3.zero);
+
+            // Collider sólido en el propio modelo para que no se pueda traspasar (y se apaga al recogerlo hasta que reaparece)
+            var solidBody = visualPivot.AddComponent<BoxCollider>();
+            solidBody.isTrigger = false;
+            if (model != null)
+            {
+                MeshFilter mf = model.GetComponentInChildren<MeshFilter>(true);
+                if (mf != null && mf.sharedMesh != null)
+                {
+                    Bounds b = mf.sharedMesh.bounds;
+                    solidBody.center = b.center * 0.78f;
+                    solidBody.size = b.size * 0.78f;
+                }
+            }
+            else
+            {
+                solidBody.center = new Vector3(0f, 0.35f, 0f);
+                solidBody.size = new Vector3(0.65f, 0.65f, 0.65f);
+            }
+
+            // Trigger ligeramente más amplio alrededor del modelo para recoger el Power-Up al tocarlo
+            var pickupTrigger = root.AddComponent<SphereCollider>();
+            pickupTrigger.isTrigger = true;
+            pickupTrigger.center = new Vector3(0f, 0.72f, 0f);
+            pickupTrigger.radius = 0.95f;
 
             var powerUp = root.AddComponent<PaintballPowerUp>();
-            powerUp.Configure(type, visual.transform);
+            powerUp.Configure(type, visualPivot.transform);
+
+            string prefabPath = $"{folderPath}/{prefabFile}";
+            GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
+            Object.DestroyImmediate(root);
+            return saved;
+        }
+
+        private static GameObject SpawnArenaPrefab(Transform parent, Scene scene, Terrain terrain, GameObject prefab,
+            string instanceName, Vector3 worldPos, Quaternion rot)
+        {
+            if (prefab == null) return null;
+            float groundY = SampleGround(terrain, worldPos);
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
+            instance.name = instanceName;
+            instance.transform.SetParent(parent, true);
+            instance.transform.position = new Vector3(worldPos.x, groundY, worldPos.z);
+            instance.transform.rotation = rot;
+            return instance;
+        }
+
+        private static void SpawnBarrelInstance(Transform parent, Scene scene, Terrain terrain, GameObject prefab,
+            string instanceName, Vector3 worldPos, Color splashColor)
+        {
+            GameObject instance = SpawnArenaPrefab(parent, scene, terrain, prefab, instanceName, worldPos, Quaternion.identity);
+            if (instance == null) return;
+
+            var trap = instance.GetComponent<PaintballBarrelTrap>();
+            if (trap != null)
+            {
+                Transform vis = instance.transform.Find("Visuals");
+                trap.Configure(splashColor, vis != null ? vis.gameObject : null);
+                EditorUtility.SetDirty(trap);
+            }
         }
 
         private static Material CreateSavedMaterial(string matName, Shader shader, Color color, float smoothness)

@@ -1,70 +1,7 @@
-using Skyfall.Player.Movement;
 using UnityEngine;
 
 namespace Skyfall.Paintball
 {
-    /// <summary>
-    /// Trampolín elástico ("Interactive Obstacle: Bounce off trampolines" de Paintball Royale).
-    /// Impulsa al jugador al aire con animación elástica de compresión/rebote para reposicionarse
-    /// sobre búnkeres o disparar desde el aire.
-    /// </summary>
-    [DisallowMultipleComponent]
-    public sealed class PaintballBouncePad : MonoBehaviour
-    {
-        [SerializeField, Min(4f)] private float upwardVelocity = 12.8f;
-        [SerializeField, Min(0f)] private float directionalBoost = 3.2f;
-        [SerializeField] private Transform padMembrane;
-
-        private Vector3 _restingScale = Vector3.one;
-        private float _springTimer;
-        private float _lastBounceTime = -10f;
-
-        public void Configure(Transform membrane, float upward = 12.8f, float forwardPush = 3.2f)
-        {
-            padMembrane = membrane;
-            upwardVelocity = upward;
-            directionalBoost = forwardPush;
-        }
-
-        private void Awake()
-        {
-            if (padMembrane == null)
-                padMembrane = transform.Find("Membrane");
-            if (padMembrane != null)
-                _restingScale = padMembrane.localScale;
-        }
-
-        private void Update()
-        {
-            if (_springTimer <= 0f || padMembrane == null) return;
-
-            _springTimer = Mathf.Max(0f, _springTimer - Time.deltaTime * 4.5f);
-            float wave = Mathf.Sin((1f - _springTimer) * Mathf.PI * 3f) * _springTimer;
-            padMembrane.localScale = new Vector3(
-                _restingScale.x * (1f + wave * 0.18f),
-                _restingScale.y * (1f - wave * 0.35f),
-                _restingScale.z * (1f + wave * 0.18f));
-        }
-
-        private void OnTriggerEnter(Collider other) => TryBounce(other);
-        private void OnTriggerStay(Collider other) => TryBounce(other);
-
-        private void TryBounce(Collider other)
-        {
-            if (other == null || Time.time - _lastBounceTime < 0.28f) return;
-
-            var motor = other.GetComponentInParent<PlayerMotor>();
-            if (motor == null) return;
-
-            _lastBounceTime = Time.time;
-            _springTimer = 1f;
-
-            Vector3 forwardDir = motor.PlanarSpeed > 0.4f ? motor.transform.forward : Vector3.zero;
-            motor.Launch(upwardVelocity, forwardDir * directionalBoost);
-            PaintSplatManager.Ensure().PlayBounceSound(transform.position);
-        }
-    }
-
     /// <summary>
     /// Trampa ambiental explosiva ("Environmental Traps" de Paintball Royale):
     /// Barril presurizado de pintura que estalla al recibir disparos, bañando toda el área
@@ -84,6 +21,7 @@ namespace Skyfall.Paintball
         private bool _detonated;
         private float _respawnTimer;
         private Collider[] _colliders;
+        private Renderer[] _renderers;
 
         public void Configure(Color color, GameObject visuals)
         {
@@ -95,8 +33,9 @@ namespace Skyfall.Paintball
         {
             _currentHp = hitPoints;
             _colliders = GetComponentsInChildren<Collider>(true);
+            _renderers = GetComponentsInChildren<Renderer>(true);
             if (visualGroup == null && transform.childCount > 0)
-                visualGroup = transform.GetChild(0).gameObject;
+                visualGroup = transform.Find("Visuals")?.gameObject ?? transform.GetChild(0).gameObject;
         }
 
         private void Update()
@@ -116,7 +55,10 @@ namespace Skyfall.Paintball
         {
             if (_detonated) return;
 
-            _currentHp -= Mathf.Max(10f, hit.Damage);
+            // Tiñe el barril en el primer disparo antes de reventar en el segundo
+            PaintCoatReceiver.ApplyCoat(gameObject, hit.PaintColor, 0.65f);
+
+            _currentHp -= Mathf.Max(18f, hit.Damage);
             if (_currentHp > 0f) return;
 
             _detonated = true;
@@ -140,7 +82,16 @@ namespace Skyfall.Paintball
 
         private void SetTrapActive(bool active)
         {
-            if (visualGroup != null) visualGroup.SetActive(active);
+            if (visualGroup != null && visualGroup != gameObject)
+            {
+                visualGroup.SetActive(active);
+            }
+            else if (_renderers != null)
+            {
+                for (int i = 0; i < _renderers.Length; i++)
+                    if (_renderers[i] != null) _renderers[i].enabled = active;
+            }
+
             if (_colliders == null) return;
             for (int i = 0; i < _colliders.Length; i++)
             {

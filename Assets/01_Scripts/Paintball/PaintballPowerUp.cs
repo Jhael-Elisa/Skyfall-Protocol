@@ -29,7 +29,8 @@ namespace Skyfall.Paintball
         private Vector3 _baseLocalPos;
         private float _respawnTimer;
         private bool _available = true;
-        private Collider _trigger;
+        private Collider[] _allColliders;
+        private PaintballShooter _cachedShooter;
 
         public void Configure(PaintPowerUpType type, Transform visual)
         {
@@ -39,7 +40,7 @@ namespace Skyfall.Paintball
 
         private void Awake()
         {
-            _trigger = GetComponent<Collider>();
+            _allColliders = GetComponentsInChildren<Collider>(true);
             if (floatingVisual == null && transform.childCount > 0)
                 floatingVisual = transform.Find("Visual") ?? transform.GetChild(0);
 
@@ -55,7 +56,7 @@ namespace Skyfall.Paintball
                 if (_respawnTimer <= 0f)
                 {
                     _available = true;
-                    if (_trigger != null) _trigger.enabled = true;
+                    SetCollidersEnabled(true);
                     if (floatingVisual != null) floatingVisual.gameObject.SetActive(true);
                 }
                 return;
@@ -67,6 +68,16 @@ namespace Skyfall.Paintball
                 float bob = Mathf.Sin(Time.time * 2.8f + transform.position.x) * 0.14f;
                 floatingVisual.localPosition = _baseLocalPos + Vector3.up * bob;
             }
+
+            if (_cachedShooter == null || !_cachedShooter.gameObject.activeInHierarchy)
+                _cachedShooter = FindAnyObjectByType<PaintballShooter>();
+
+            if (_cachedShooter != null)
+            {
+                Vector3 diff = _cachedShooter.transform.position - transform.position;
+                if (diff.x * diff.x + diff.z * diff.z <= 1.25f * 1.25f && Mathf.Abs(diff.y) <= 1.8f)
+                    Collect(_cachedShooter);
+            }
         }
 
         private void OnTriggerEnter(Collider other)
@@ -74,15 +85,29 @@ namespace Skyfall.Paintball
             if (!_available || other == null) return;
 
             var shooter = other.GetComponentInParent<PaintballShooter>();
-            if (shooter == null) return;
+            if (shooter != null) Collect(shooter);
+        }
+
+        private void Collect(PaintballShooter shooter)
+        {
+            if (!_available || shooter == null) return;
 
             ApplyPowerUp(shooter);
             PaintSplatManager.Ensure().PlayPowerUpSound(transform.position);
 
             _available = false;
             _respawnTimer = respawnSeconds;
-            if (_trigger != null) _trigger.enabled = false;
+            SetCollidersEnabled(false);
             if (floatingVisual != null) floatingVisual.gameObject.SetActive(false);
+        }
+
+        private void SetCollidersEnabled(bool value)
+        {
+            if (_allColliders == null) return;
+            for (int i = 0; i < _allColliders.Length; i++)
+            {
+                if (_allColliders[i] != null) _allColliders[i].enabled = value;
+            }
         }
 
         private void ApplyPowerUp(PaintballShooter shooter)

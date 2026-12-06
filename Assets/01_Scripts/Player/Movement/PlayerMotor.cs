@@ -47,6 +47,7 @@ namespace Skyfall.Player.Movement
         private Vector3 _slideDirection;
         private float _externalVerticalLaunch;
         private Vector3 _externalPlanarImpulse;
+        private float _launchAirMomentumTimer;
 
         public float NormalizedMoveSpeed { get; private set; }
         public float PlanarSpeed => _planarVelocity.magnitude;
@@ -67,6 +68,7 @@ namespace Skyfall.Player.Movement
         {
             _externalVerticalLaunch = Mathf.Max(_externalVerticalLaunch, upwardVelocity);
             _externalPlanarImpulse += planarBoost;
+            _launchAirMomentumTimer = 0.75f;
             _slideTimeRemaining = 0f;
             _diveTimeRemaining = 0f;
         }
@@ -201,8 +203,13 @@ namespace Skyfall.Player.Movement
             }
             else
             {
-                float acceleration = desired.sqrMagnitude > 0.01f ? speed * 5f : speed * 7f;
-                _planarVelocity = Vector3.MoveTowards(_planarVelocity, desired * speed * turnScale, acceleration * Time.deltaTime);
+                _launchAirMomentumTimer = Mathf.Max(0f, _launchAirMomentumTimer - Time.deltaTime);
+                float baseAccel = desired.sqrMagnitude > 0.01f ? speed * 5f : speed * 7f;
+                // En el aire tras un trampolín o explosión conservamos el impulso horizontal con control suave
+                if (!_grounded && _launchAirMomentumTimer > 0f)
+                    baseAccel *= desired.sqrMagnitude > 0.01f ? 0.35f : 0.12f;
+
+                _planarVelocity = Vector3.MoveTowards(_planarVelocity, desired * speed * turnScale, baseAccel * Time.deltaTime);
             }
             if (faceCamera)
             {
@@ -258,6 +265,7 @@ namespace Skyfall.Player.Movement
                 JumpTriggered = true;
                 grounded = false;
                 _grounded = false;
+                _airTime = groundSnapGraceTime + 0.1f;
             }
             else if (grounded)
             {
@@ -276,9 +284,10 @@ namespace Skyfall.Player.Movement
             }
 
             CollisionFlags flags = _controller.Move((_planarVelocity + Vector3.up * _verticalSpeed) * Time.deltaTime);
-            if ((flags & CollisionFlags.Below) != 0)
+            if ((flags & CollisionFlags.Below) != 0 && _verticalSpeed <= 0f)
             {
                 grounded = true;
+                _launchAirMomentumTimer = 0f;
                 if (_verticalSpeed < -profile.groundStickForce) _verticalSpeed = -profile.groundStickForce;
             }
 
