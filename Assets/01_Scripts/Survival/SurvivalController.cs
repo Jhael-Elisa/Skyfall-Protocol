@@ -77,6 +77,7 @@ namespace Skyfall.Survival
             if (input != null && input.HotbarPressed > 0)
                 UseHotbarSlot(input.HotbarPressed - 1);
 
+            if (SceneManager.GetActiveScene().name == PaintballTutorial.SceneName) return;
             autosaveTimer += Time.deltaTime;
             if (autosaveTimer >= AutosaveInterval)
             {
@@ -88,6 +89,7 @@ namespace Skyfall.Survival
         /// <summary>Guarda la posición, las estadísticas, la mochila y el estado de los recursos.</summary>
         public bool SaveGame(bool announce)
         {
+            if (SceneManager.GetActiveScene().name == PaintballTutorial.SceneName) return false;
             if (OnlineRoom.Active) { if (announce && hud != null) hud.Toast("El guardado individual no está disponible en una sala."); return false; }
             if (stats == null || inventory == null || stats.IsDead) return false;
 

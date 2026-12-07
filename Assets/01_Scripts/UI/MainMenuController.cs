@@ -27,6 +27,7 @@ namespace Skyfall.UI
         }
 
         [SerializeField] private string gameplaySceneName = "Valle del Refugio";
+        [SerializeField] private string tutorialSceneName = "Tutorial de Paintball";
         [SerializeField] private float fadeDuration = 0.22f;
 
         private MainMenuView view;
@@ -241,7 +242,8 @@ namespace Skyfall.UI
 
             yield return FadeOverlay(1f, fadeDuration);
 
-            if (!Application.CanStreamedLevelBeLoaded(gameplaySceneName))
+            string destination = GameSettings.LoadSaveRequested ? gameplaySceneName : tutorialSceneName;
+            if (!Application.CanStreamedLevelBeLoaded(destination))
             {
                 view.SetStatus("ESCENA DE JUEGO NO DISPONIBLE", UITheme.Gold);
                 yield return FadeOverlay(0f, fadeDuration);
@@ -250,7 +252,7 @@ namespace Skyfall.UI
                 yield break;
             }
 
-            SceneManager.LoadScene(gameplaySceneName);
+            SceneManager.LoadScene(destination);
         }
 
         private void SetMainButtonsInteractable(bool interactable)

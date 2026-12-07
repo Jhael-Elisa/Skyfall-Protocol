@@ -538,6 +538,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Skyfall.UI.MainMenuController
   gameplaySceneName: Valle del Refugio
+  tutorialSceneName: Tutorial de Paintball
   fadeDuration: 0.22
 --- !u!4 &152366321
 Transform:

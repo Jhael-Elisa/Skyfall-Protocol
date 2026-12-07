@@ -22,6 +22,7 @@ namespace Skyfall.EditorTools
     public static class BuildPaintballSetup
     {
         private const string ScenePath = "Assets/00_Scenes/Valle del Refugio.unity";
+        private const string TutorialScenePath = "Assets/00_Scenes/Tutorial de Paintball.unity";
         private const string ResourcesPaintballFolder = "Assets/Resources/Paintball";
         private const string DecalMaterialPath = ResourcesPaintballFolder + "/PaintDecalMaterial.mat";
         private const string SplatTexturePath = ResourcesPaintballFolder + "/DefaultPaintSplat.png";
@@ -31,6 +32,7 @@ namespace Skyfall.EditorTools
         private const string UserWeaponPrefabPath = UserWeaponPrefabFolder + "/PaintballArmWeapon.prefab";
         private const string ResourcesWeaponPrefabPath = ResourcesPaintballFolder + "/PaintballArmWeapon.prefab";
         private const string ArenaRootName = "PaintballArena";
+        private const string ObstacleRoot = "Assets/02_Prefabs/PaintBallPrefabs/Obstacles";
 
         private static readonly string[] RendererAssetPaths =
         {
@@ -60,15 +62,18 @@ namespace Skyfall.EditorTools
                 scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
 
             SetupPlayersInScene(scene, weaponPrefab);
-            BuildSpeedballPracticeArena(scene);
-
-            // Actualiza también BuildSurvivalScene si se vuelve a ejecutar más adelante
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
+
+            Scene tutorialScene = EditorSceneManager.OpenScene(TutorialScenePath, OpenSceneMode.Single);
+            SetupPlayersInScene(tutorialScene, weaponPrefab);
+            BuildSpeedballPracticeArena(tutorialScene);
+            EditorSceneManager.MarkSceneDirty(tutorialScene);
+            EditorSceneManager.SaveScene(tutorialScene);
             AssetDatabase.SaveAssets();
 
             Debug.Log("[Skyfall Paintball] Mecánicas de Paintball instaladas: URP Decals activos, " +
-                      "marcadora configurada en el jugador y Arena de Paintball (búnkeres + dianas) lista en " + scene.name + ".");
+                      "marcadora configurada en el jugador y Arena de Paintball (búnkeres + dianas) lista en " + tutorialScene.name + ".");
         }
 
         private static bool ConfigureUrpDecalRenderers()
@@ -323,17 +328,17 @@ namespace Skyfall.EditorTools
             Material targetWhite = CreateSavedMaterial("TargetWhite", lit, new Color(0.95f, 0.96f, 0.98f, 1f), 0.5f);
 
             // Búnkeres inflables clásicos de Speedball / N.E.R.P. (cilindros "cans", pirámides "doritos" y muros bajos)
-            PlaceBunker(arenaRoot.transform, terrain, "Bunker_CenterWall", PrimitiveType.Cube,
-                arenaCenter - dir * 2.5f, arenaRoot.transform.rotation, new Vector3(2.8f, 1.35f, 0.65f), bunkerDark);
+            PlaceBunker(arenaRoot.transform, terrain, "Bunker_CenterWall", "InflableTrapezoide",
+                arenaCenter - dir * 2.5f, arenaRoot.transform.rotation, new Vector3(2.8f, 1.35f, 0.65f));
 
-            PlaceBunker(arenaRoot.transform, terrain, "Bunker_Can_Left", PrimitiveType.Cylinder,
-                arenaCenter + dir * 2.5f - side * 4.2f, arenaRoot.transform.rotation, new Vector3(1.5f, 1.05f, 1.5f), bunkerYellow);
+            PlaceBunker(arenaRoot.transform, terrain, "Bunker_Can_Left", "InflableCilindro",
+                arenaCenter + dir * 2.5f - side * 4.2f, arenaRoot.transform.rotation, new Vector3(1.5f, 2.1f, 1.5f));
 
-            PlaceBunker(arenaRoot.transform, terrain, "Bunker_Can_Right", PrimitiveType.Cylinder,
-                arenaCenter + dir * 2.5f + side * 4.2f, arenaRoot.transform.rotation, new Vector3(1.5f, 1.05f, 1.5f), bunkerBlue);
+            PlaceBunker(arenaRoot.transform, terrain, "Bunker_Can_Right", "InflableTriangulo",
+                arenaCenter + dir * 2.5f + side * 4.2f, arenaRoot.transform.rotation, new Vector3(1.5f, 2.1f, 1.5f));
 
-            PlaceBunker(arenaRoot.transform, terrain, "Bunker_BackWall", PrimitiveType.Cube,
-                arenaCenter + dir * 11.5f, arenaRoot.transform.rotation, new Vector3(9.5f, 2.4f, 0.5f), bunkerDark);
+            PlaceBunker(arenaRoot.transform, terrain, "Bunker_BackWall", "InflableTrapezoide",
+                arenaCenter + dir * 11.5f, arenaRoot.transform.rotation, new Vector3(9.5f, 2.4f, 0.5f));
 
             // 5 dianas abatibles de práctica (3 estáticas + 2 móviles)
             float[] offsetsX = { -3.4f, -1.7f, 0f, 1.7f, 3.4f };
@@ -479,19 +484,87 @@ namespace Skyfall.EditorTools
             return fallback;
         }
 
-        private static void PlaceBunker(Transform parent, Terrain terrain, string name, PrimitiveType shape,
-            Vector3 worldPos, Quaternion rot, Vector3 scale, Material mat)
+        private static void PlaceBunker(Transform parent, Terrain terrain, string name, string modelName,
+            Vector3 worldPos, Quaternion rot, Vector3 size)
         {
-            GameObject go = GameObject.CreatePrimitive(shape);
+            GameObject go = new GameObject(name);
             go.name = name;
             go.isStatic = true;
             go.transform.SetParent(parent, true);
             float groundY = SampleGround(terrain, worldPos);
-            float halfHeight = shape == PrimitiveType.Cylinder ? scale.y : scale.y * 0.5f;
-            go.transform.position = new Vector3(worldPos.x, groundY + halfHeight - 0.05f, worldPos.z);
+            go.transform.position = new Vector3(worldPos.x, groundY, worldPos.z);
             go.transform.rotation = rot;
-            go.transform.localScale = scale;
-            go.GetComponent<MeshRenderer>().sharedMaterial = mat;
+            AddInflatable(go, modelName, size);
+        }
+
+        private static void AddInflatable(GameObject root, string modelName, Vector3 size)
+        {
+            string folder = ObstacleRoot + "/" + modelName;
+            GameObject source = AssetDatabase.LoadAssetAtPath<GameObject>(folder + "/" + modelName + ".obj");
+            if (source == null)
+            {
+                Debug.LogError("[Skyfall Paintball] Falta el inflable: " + modelName);
+                return;
+            }
+
+            GameObject visual = (GameObject)PrefabUtility.InstantiatePrefab(source);
+            visual.name = modelName;
+            visual.transform.SetParent(root.transform, false);
+            Renderer[] renderers = visual.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length == 0) return;
+
+            Material material = EnsureFolderPbrMaterial(folder, modelName + "_Mat");
+            foreach (Renderer renderer in renderers) renderer.sharedMaterial = material;
+
+            Bounds bounds = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
+            Vector3 dimensions = bounds.size;
+            Vector3 fit = new Vector3(size.x / Mathf.Max(dimensions.x, 0.001f),
+                size.y / Mathf.Max(dimensions.y, 0.001f),
+                size.z / Mathf.Max(dimensions.z, 0.001f));
+            visual.transform.localScale = fit;
+            // Renderer.bounds está en coordenadas globales; primero hay que restar
+            // la posición del modelo para obtener el desplazamiento local.
+            Vector3 modelOrigin = visual.transform.position;
+            visual.transform.localPosition = new Vector3(
+                -(bounds.center.x - modelOrigin.x) * fit.x,
+                -(bounds.min.y - modelOrigin.y) * fit.y - 0.05f,
+                -(bounds.center.z - modelOrigin.z) * fit.z);
+
+            var collider = root.AddComponent<BoxCollider>();
+            collider.center = new Vector3(0f, size.y * 0.5f - 0.05f, 0f);
+            collider.size = size;
+            visual.isStatic = true;
+        }
+
+        [MenuItem("Skyfall/Paintball/Reemplazar obstáculos con inflables")]
+        public static void ReplaceArenaObstacles()
+        {
+            Scene scene = EditorSceneManager.OpenScene(TutorialScenePath, OpenSceneMode.Single);
+            string[] names = { "Bunker_CenterWall", "Bunker_Can_Left", "Bunker_Can_Right", "Bunker_BackWall" };
+            string[] models = { "InflableTrapezoide", "InflableCilindro", "InflableTriangulo", "InflableTrapezoide" };
+            Vector3[] sizes = {
+                new Vector3(2.8f, 1.35f, 0.65f), new Vector3(1.5f, 2.1f, 1.5f),
+                new Vector3(1.5f, 2.1f, 1.5f), new Vector3(9.5f, 2.4f, 0.5f)
+            };
+            for (int i = 0; i < names.Length; i++)
+            {
+                GameObject old = GameObject.Find(names[i]);
+                if (old == null) continue;
+                Transform parent = old.transform.parent;
+                Vector3 position = old.transform.position;
+                position.y -= sizes[i].y * 0.5f - 0.05f;
+                Quaternion rotation = old.transform.rotation;
+                Object.DestroyImmediate(old);
+                GameObject replacement = new GameObject(names[i]);
+                replacement.transform.SetParent(parent, true);
+                replacement.transform.SetPositionAndRotation(position, rotation);
+                replacement.isStatic = true;
+                AddInflatable(replacement, models[i], sizes[i]);
+            }
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
         }
 
         private static void BuildTargetStand(Transform parent, string name, Vector3 groundPos, Quaternion facing,
