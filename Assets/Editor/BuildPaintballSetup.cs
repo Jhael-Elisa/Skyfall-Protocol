@@ -67,7 +67,8 @@ namespace Skyfall.EditorTools
 
             Scene tutorialScene = EditorSceneManager.OpenScene(TutorialScenePath, OpenSceneMode.Single);
             SetupPlayersInScene(tutorialScene, weaponPrefab);
-            BuildSpeedballPracticeArena(tutorialScene);
+            if (!tutorialScene.GetRootGameObjects().Any(root => root.name == ArenaRootName))
+                BuildSpeedballPracticeArena(tutorialScene);
             EditorSceneManager.MarkSceneDirty(tutorialScene);
             EditorSceneManager.SaveScene(tutorialScene);
             AssetDatabase.SaveAssets();
@@ -531,9 +532,13 @@ namespace Skyfall.EditorTools
                 -(bounds.min.y - modelOrigin.y) * fit.y - 0.05f,
                 -(bounds.center.z - modelOrigin.z) * fit.z);
 
-            var collider = root.AddComponent<BoxCollider>();
-            collider.center = new Vector3(0f, size.y * 0.5f - 0.05f, 0f);
-            collider.size = size;
+            foreach (MeshFilter filter in visual.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (filter.sharedMesh == null || filter.GetComponent<MeshCollider>() != null) continue;
+                var collider = filter.gameObject.AddComponent<MeshCollider>();
+                collider.sharedMesh = filter.sharedMesh;
+                collider.convex = false;
+            }
             visual.isStatic = true;
         }
 

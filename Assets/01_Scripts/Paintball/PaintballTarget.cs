@@ -17,6 +17,8 @@ namespace Skyfall.Paintball
         [SerializeField] private Renderer plateRenderer;
         [SerializeField, Min(0.5f)] private float resetDelay = 3.2f;
         [SerializeField] private bool swaySideToSide;
+        [SerializeField] private Transform swayTransform;
+        [SerializeField] private bool knockdownOnHit = true;
         [SerializeField] private float swayAmplitude = 1.6f;
         [SerializeField] private float swayFrequency = 1.15f;
 
@@ -26,6 +28,8 @@ namespace Skyfall.Paintball
         private float _resetTimer;
         private float _currentAngle;
         private MaterialPropertyBlock _block;
+        private Renderer[] _paintRenderers;
+        private Vector3 _swayBaseLocalPosition;
 
         public void Configure(Transform pivot, Renderer targetRenderer, bool moving = false)
         {
@@ -39,6 +43,7 @@ namespace Skyfall.Paintball
             _basePosition = transform.position;
             _swayPhase = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
             _block = new MaterialPropertyBlock();
+            if (swayTransform != null) _swayBaseLocalPosition = swayTransform.localPosition;
 
             if (platePivot == null)
             {
@@ -52,14 +57,24 @@ namespace Skyfall.Paintball
                 if (plate != null) plateRenderer = plate.GetComponent<Renderer>();
                 if (plateRenderer == null) plateRenderer = GetComponentInChildren<Renderer>();
             }
+
+            var renderers = platePivot.GetComponentsInChildren<Renderer>(true);
+            var visible = new System.Collections.Generic.List<Renderer>();
+            foreach (Renderer renderer in renderers)
+                if (renderer.enabled && renderer.gameObject.activeInHierarchy) visible.Add(renderer);
+            if (visible.Count == 0 && plateRenderer != null) visible.Add(plateRenderer);
+            _paintRenderers = visible.ToArray();
         }
 
         private void Update()
         {
-            if (swaySideToSide && !_knockedDown)
+            if (swaySideToSide && (!_knockedDown || !knockdownOnHit))
             {
                 float offset = Mathf.Sin(Time.time * swayFrequency + _swayPhase) * swayAmplitude;
-                transform.position = _basePosition + transform.right * offset;
+                if (swayTransform != null)
+                    swayTransform.localPosition = _swayBaseLocalPosition + Vector3.right * offset;
+                else
+                    transform.position = _basePosition + transform.right * offset;
             }
 
             if (_knockedDown)
@@ -72,7 +87,7 @@ namespace Skyfall.Paintball
                 }
             }
 
-            float desiredAngle = _knockedDown ? 86f : 0f;
+            float desiredAngle = _knockedDown && knockdownOnHit ? 86f : 0f;
             _currentAngle = Mathf.Lerp(_currentAngle, desiredAngle, 1f - Mathf.Exp(-14f * Time.deltaTime));
             if (platePivot != null)
                 platePivot.localRotation = Quaternion.Euler(_currentAngle, 0f, 0f);
@@ -97,23 +112,22 @@ namespace Skyfall.Paintball
 
         private void TintPlate(Color color)
         {
-            if (plateRenderer == null) return;
+            if (_paintRenderers == null || _paintRenderers.Length == 0) return;
             if (_block == null) _block = new MaterialPropertyBlock();
-            plateRenderer.GetPropertyBlock(_block);
-            _block.SetColor("_BaseColor", color);
-            _block.SetColor("_Color", color);
-            plateRenderer.SetPropertyBlock(_block);
+            foreach (Renderer renderer in _paintRenderers)
+            {
+                renderer.GetPropertyBlock(_block);
+                _block.SetColor("_BaseColor", color);
+                _block.SetColor("_Color", color);
+                renderer.SetPropertyBlock(_block);
+            }
         }
 
         private void ResetPlateTint()
         {
-            if (plateRenderer == null) return;
-            if (_block == null) _block = new MaterialPropertyBlock();
-            plateRenderer.GetPropertyBlock(_block);
-            Color clean = new Color(0.95f, 0.96f, 0.98f, 1f);
-            _block.SetColor("_BaseColor", clean);
-            _block.SetColor("_Color", clean);
-            plateRenderer.SetPropertyBlock(_block);
+            if (_paintRenderers == null) return;
+            foreach (Renderer renderer in _paintRenderers)
+                renderer.SetPropertyBlock(null);
         }
     }
 }

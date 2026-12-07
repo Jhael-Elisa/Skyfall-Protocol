@@ -1,0 +1,62 @@
+{
+  "Fija": {
+    "Base": {
+      "guid": "d0f2097c321288f0b90edd6ef8f54808",
+      "vertices": 588,
+      "faces": 324
+    },
+    "Placa": {
+      "guid": "3325b3861fce92e4780e7c91561392bb",
+      "vertices": 1520,
+      "faces": 932
+    }
+  },
+  "Riel": {
+    "Base": {
+      "guid": "775d470e0477510cb60dbf26ecd269a6",
+      "vertices": 576,
+      "faces": 264
+    },
+    "Placa": {
+      "guid": "cbfbdc6519f9d06d9550ef2725cc1b42",
+      "vertices": 1652,
+      "faces": 908
+    }
+  },
+  "AbatibleA": {
+    "Base": {
+      "guid": "ed126360d9145882149c569325aff6b6",
+      "vertices": 720,
+      "faces": 360
+    },
+    "Placa": {
+      "guid": "ba74864b7c170bb13c1f8a995e199ec5",
+      "vertices": 1856,
+      "faces": 1068
+    }
+  },
+  "AbatibleB": {
+    "Base": {
+      "guid": "be4f024a752ea2c1c8e944508398d8db",
+      "vertices": 720,
+      "faces": 360
+    },
+    "Placa": {
+      "guid": "f9b4661b1dc8c95559706588247ad86d",
+      "vertices": 1212,
+      "faces": 704
+    }
+  },
+  "AbatibleC": {
+    "Base": {
+      "guid": "1b294757c6fa44a9193826193347b894",
+      "vertices": 720,
+      "faces": 360
+    },
+    "Placa": {
+      "guid": "1cd271b497d7215628ef11d0d8a2523b",
+      "vertices": 1106,
+      "faces": 640
+    }
+  }
+}

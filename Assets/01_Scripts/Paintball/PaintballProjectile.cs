@@ -195,7 +195,7 @@ namespace Skyfall.Paintball
             Vector3 normal = hit.normal.sqrMagnitude > 0.0001f ? hit.normal : -_velocity.normalized;
 
             Transform hitTransform = hit.collider.transform;
-            PaintSplatManager.Ensure().SpawnImpact(point, normal, _color, hitTransform);
+            PaintSplatManager.Ensure().SpawnImpact(point, normal, _color, hitTransform, 1f, _velocity.normalized);
 
             bool scoredTargetHit = ProcessHitTarget(hitTransform, point, normal);
 

@@ -174,10 +174,22 @@ namespace Skyfall.Paintball
             }
         }
 
-        public void SpawnImpact(Vector3 point, Vector3 normal, Color color, Transform hitTransform = null, float sizeMultiplier = 1f)
+        public void SpawnImpact(Vector3 point, Vector3 normal, Color color, Transform hitTransform = null,
+            float sizeMultiplier = 1f, Vector3 incomingDirection = default)
         {
             if (normal.sqrMagnitude < 0.001f) normal = Vector3.up;
             normal.Normalize();
+
+            Transform inflatable = FindInflatable(hitTransform);
+            if (inflatable != null && hitTransform != null &&
+                hitTransform.GetComponent<MeshCollider>() == null)
+                ResolveInflatableSurface(inflatable, ref point, ref normal, incomingDirection);
+
+            // A few imported meshes have inward-facing triangle normals. Keep the
+            // visible paint on the side from which the ball arrived.
+            if (inflatable != null && incomingDirection.sqrMagnitude > 0.001f &&
+                Vector3.Dot(normal, incomingDirection) > 0f)
+                normal = -normal;
 
             EmitBurst(point, normal, color);
             if (_splatClip != null)
@@ -193,11 +205,14 @@ namespace Skyfall.Paintball
                 RecycleAt(0);
 
             bool dynamicProp = hitTransform != null && hitTransform.GetComponentInParent<Rigidbody>() != null;
-            bool useDecal = _urpDecalSupported && !dynamicProp;
+            // Un quad sobre la malla visible evita que la mancha quede proyectada
+            // sobre el BoxCollider exterior de los búnkeres inflables.
+            bool useDecal = _urpDecalSupported && !dynamicProp && inflatable == null;
 
             ActiveSplat splat = ObtainSplat(useDecal);
             Texture2D tex = _splatTextures[Random.Range(0, _splatTextures.Length)];
-            float size = Random.Range(0.55f, 0.92f) * Mathf.Max(0.25f, sizeMultiplier);
+            float size = (inflatable != null ? Random.Range(0.42f, 0.68f) : Random.Range(0.55f, 0.92f))
+                         * Mathf.Max(0.25f, sizeMultiplier);
             float roll = Random.Range(0f, 360f);
 
             splat.BaseColor = color;
@@ -224,6 +239,40 @@ namespace Skyfall.Paintball
 
             splat.Root.SetActive(true);
             _active.Add(splat);
+        }
+
+        private static Transform FindInflatable(Transform hitTransform)
+        {
+            for (Transform current = hitTransform; current != null; current = current.parent)
+            {
+                if (current.name == "PaintballArena") break;
+                if (current.name.StartsWith("Inflable") || current.name.StartsWith("Bunker_") ||
+                    current.name.StartsWith("CuboFortificado") ||
+                    current.name.StartsWith("BunkerDeAsaltoPesado") ||
+                    current.name.StartsWith("BarreraPisoEnL") ||
+                    current.name.StartsWith("MuroAsaltoAngular"))
+                    return current;
+            }
+            return null;
+        }
+
+        private static void ResolveInflatableSurface(Transform inflatable, ref Vector3 point,
+            ref Vector3 normal, Vector3 incomingDirection)
+        {
+            Vector3 direction = incomingDirection.sqrMagnitude > 0.001f
+                ? incomingDirection.normalized : -normal;
+            Ray ray = new Ray(point - direction * 1.5f, direction);
+            Vector3 originalPoint = point;
+            float bestDistance = float.PositiveInfinity;
+            foreach (MeshCollider mesh in inflatable.GetComponentsInChildren<MeshCollider>())
+            {
+                if (!mesh.enabled || !mesh.Raycast(ray, out RaycastHit meshHit, 3f)) continue;
+                float distance = Vector3.Distance(originalPoint, meshHit.point);
+                if (distance >= bestDistance) continue;
+                bestDistance = distance;
+                point = meshHit.point;
+                normal = meshHit.normal;
+            }
         }
 
         private ActiveSplat ObtainSplat(bool useDecal)
@@ -369,6 +418,7 @@ namespace Skyfall.Paintball
             if (mat.HasProperty("_Surface")) mat.SetFloat("_Surface", 1f);
             if (mat.HasProperty("_Blend")) mat.SetFloat("_Blend", 0f);
             if (mat.HasProperty("_ZWrite")) mat.SetFloat("_ZWrite", 0f);
+            if (mat.HasProperty("_Cull")) mat.SetFloat("_Cull", 0f);
             mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
             mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
             mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
