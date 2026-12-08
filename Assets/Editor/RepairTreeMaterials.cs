@@ -53,8 +53,11 @@ public static class RepairTreeMaterials
             material.shader = shader;
             if (material.HasProperty("_BaseMap")) material.SetTexture("_BaseMap", texture);
             if (material.HasProperty("_MainTex")) material.SetTexture("_MainTex", texture);
-            if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", Color.white);
-            if (material.HasProperty("_Color")) material.SetColor("_Color", Color.white);
+            // Preserve each leaf material's green tint when repairing its URP shader.
+            var tint = entry.cutout && material.HasProperty("_BaseColor")
+                ? material.GetColor("_BaseColor") : Color.white;
+            if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", tint);
+            if (material.HasProperty("_Color")) material.SetColor("_Color", tint);
             if (material.HasProperty("_Surface")) material.SetFloat("_Surface", 0f);
             if (material.HasProperty("_AlphaClip")) material.SetFloat("_AlphaClip", entry.cutout ? 1f : 0f);
             if (material.HasProperty("_Cutoff")) material.SetFloat("_Cutoff", 0.45f);

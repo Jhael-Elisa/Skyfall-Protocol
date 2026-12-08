@@ -28,7 +28,8 @@ namespace Skyfall.Paintball
             var player = FindAnyObjectByType<PlayerMotor>();
             if (arena == null || player == null) return;
 
-            Vector3 spawn = arena.transform.position - arena.transform.forward * 12f;
+            // Start inside the fence perimeter, facing the practice targets.
+            Vector3 spawn = arena.transform.position + arena.transform.forward * 3f;
             Terrain terrain = Terrain.activeTerrain;
             if (terrain != null)
                 spawn.y = terrain.SampleHeight(spawn) + terrain.transform.position.y + 0.2f;
@@ -38,7 +39,8 @@ namespace Skyfall.Paintball
             var character = player.GetComponent<CharacterController>();
             if (character != null) character.enabled = false;
             player.transform.position = spawn;
-            player.transform.rotation = Quaternion.LookRotation(arena.transform.position - spawn, Vector3.up);
+            Vector3 forward = Vector3.ProjectOnPlane(arena.transform.forward, Vector3.up).normalized;
+            player.transform.rotation = Quaternion.LookRotation(forward, Vector3.up);
             if (character != null) character.enabled = true;
         }
 
