@@ -39,6 +39,16 @@ namespace Skyfall.Paintball
         [Tooltip("Prefab de la marcadora (por defecto carga PaintballArm (1) desde Resources/Paintball/PaintballArmWeapon).")]
         [SerializeField] private GameObject weaponModelPrefab;
 
+        [Header("Agarre en tercera persona")]
+        [Tooltip("Separación lateral (m) de la marcadora respecto al centro del cuerpo. Evita que el arma atraviese el pecho.")]
+        [SerializeField, Min(0f)] private float gripOutwardOffset = 0.16f;
+        [Tooltip("Desplazamiento frontal (m) de la marcadora para sacarla del torso.")]
+        [SerializeField, Min(0f)] private float gripForwardOffset = 0.08f;
+        [Tooltip("Altura extra (m) sobre la mano derecha al colocar la marcadora.")]
+        [SerializeField] private float gripVerticalOffset = 0.02f;
+        [Tooltip("Posición local del grip derecho dentro de la marcadora (ahí se coloca la mano).")]
+        [SerializeField] private Vector3 rightGripLocal = new Vector3(0f, -0.03f, -0.07f);
+
         private IPlayerInputSource _input;
         private PlayerMotor _motor;
         private SurvivalStats _stats;
@@ -59,6 +69,19 @@ namespace Skyfall.Paintball
         private string _paintColorName;
 
         private Transform _markerRoot;
+        public Transform MarkerVisual => _markerRoot;
+        /// <summary>Indica si la IK de manos está sujetando la marcadora este frame.</summary>
+        public bool HandIkActive { get; set; }
+
+        /// <summary>Grip derecho en espacio local de la marcadora (lo sincroniza la IK de manos).</summary>
+        public Vector3 RightGripLocal
+        {
+            get => rightGripLocal;
+            set => rightGripLocal = value;
+        }
+        public void AlignMarkerToHand() => UpdateMarkerTransform(true);
+        private Vector3 _handAnchor;
+        private int _handAnchorFrame = -1;
         private Transform _muzzlePoint;
         private Renderer _hopperPodRenderer;
         private MaterialPropertyBlock _hopperBlock;
@@ -294,7 +317,7 @@ namespace Skyfall.Paintball
 
         private void LateUpdate()
         {
-            UpdateMarkerTransform();
+            UpdateMarkerTransform(false);
         }
 
         private void BeginReload()
@@ -307,6 +330,15 @@ namespace Skyfall.Paintball
 
         private void FirePaintball(bool aiming)
         {
+            foreach (Animator animator in GetComponentsInChildren<Animator>(false))
+            {
+                foreach (AnimatorControllerParameter parameter in animator.parameters)
+                    if (parameter.name == "Fire" && parameter.type == AnimatorControllerParameterType.Trigger)
+                    {
+                        animator.SetTrigger("Fire");
+                        break;
+                    }
+            }
             float currentInterval = _rapidFireTimer > 0f ? fireInterval * 0.48f : fireInterval;
             _fireCooldown = currentInterval;
             if (_rapidFireTimer <= 0f)
@@ -457,7 +489,7 @@ namespace Skyfall.Paintball
             }
         }
 
-        private void UpdateMarkerTransform()
+        private void UpdateMarkerTransform(bool captureAnchor)
         {
             if (_markerRoot == null) return;
 
@@ -483,24 +515,46 @@ namespace Skyfall.Paintball
                 ? _mainCamera.transform.forward
                 : transform.forward;
 
+            Quaternion markerRotation = aimForward.sqrMagnitude > 0.001f
+                ? Quaternion.LookRotation(aimForward, Vector3.up) * Quaternion.Euler(-reloadTilt, 0f, 0f)
+                : _markerRoot.rotation;
+
+            // La IK de manos coloca la mano justo en el grip de la marcadora. Para no duplicar la
+            // separación (el arma se alejaría de las manos) usamos siempre la posición de la mano
+            // capturada antes de la IK y descontamos el offset del grip.
+            Vector3 gripClearance = transform.right * gripOutwardOffset
+                                    + transform.forward * gripForwardOffset
+                                    + Vector3.up * gripVerticalOffset;
+            if (!HandIkActive) gripClearance = Vector3.zero;
+
             if (_rightHandBone != null)
             {
-                _markerRoot.position = _rightHandBone.position
-                                     + transform.forward * 0.08f
-                                     + Vector3.up * 0.03f
+                if (captureAnchor)
+                {
+                    _handAnchor = _rightHandBone.position;
+                    _handAnchorFrame = Time.frameCount;
+                }
+
+                Vector3 anchor = _handAnchorFrame == Time.frameCount
+                    ? _handAnchor
+                    : _rightHandBone.position;
+
+                _markerRoot.position = anchor
+                                     - markerRotation * rightGripLocal
+                                     + gripClearance
                                      + transform.TransformVector(_kickOffset);
             }
             else
             {
                 _markerRoot.position = transform.position
                                      + Vector3.up * 1.18f
-                                     + transform.right * 0.25f
-                                     + transform.forward * 0.28f
+                                     + transform.right * (0.25f + gripOutwardOffset)
+                                     + transform.forward * (0.28f + gripForwardOffset)
+                                     + Vector3.up * gripVerticalOffset
                                      + transform.TransformVector(_kickOffset);
             }
 
-            if (aimForward.sqrMagnitude > 0.001f)
-                _markerRoot.rotation = Quaternion.LookRotation(aimForward, Vector3.up) * Quaternion.Euler(-reloadTilt, 0f, 0f);
+            _markerRoot.rotation = markerRotation;
         }
 
         public static GameObject CreateMarkerVisualHierarchy(out Transform muzzle, out Renderer hopperRenderer, GameObject customPrefab = null)

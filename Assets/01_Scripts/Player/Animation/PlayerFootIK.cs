@@ -48,6 +48,10 @@ namespace Skyfall.Player.Animation
         [SerializeField, Min(1f)] private float stanceResponse = 9f;
 
         [Header("Nivelado del torso")]
+        [Tooltip("Aplica también las correcciones de tronco/cadera a personajes Humanoid. " +
+                 "Estaban calibradas para el rig Generic antiguo: en Humanoid pueden doblar el cuerpo. " +
+                 "Déjalo desactivado para usar los clips del Shooter Pack tal cual.")]
+        [SerializeField] private bool torsoCorrectionsOnHumanoid = false;
         [Tooltip("Cuánto se cancela el balanceo lateral del tronco (0 = como el clip, 1 = torso recto).")]
         [SerializeField, Range(0f, 1f)] private float torsoLeveling = 0.7f;
 
@@ -86,6 +90,7 @@ namespace Skyfall.Player.Animation
         private Vector3 _hipsPivot;
         private bool _headSmoothReady;
         private bool _ready;
+        private bool _useTorsoCorrections;
 
         private float NormalizedSpeed => motor != null ? motor.NormalizedMoveSpeed : 0f;
 
@@ -93,7 +98,8 @@ namespace Skyfall.Player.Animation
         {
             _animator = GetComponent<Animator>();
             if (motor == null) motor = GetComponentInParent<PlayerMotor>();
-            _layers = groundMask.value & ~(1 << gameObject.layer);
+            int ignoreMask = (1 << gameObject.layer) | (motor != null ? (1 << motor.gameObject.layer) : 0);
+            _layers = groundMask.value & ~ignoreMask;
         }
 
         private void Start() => Initialize();
@@ -113,6 +119,11 @@ namespace Skyfall.Player.Animation
             if (_hips == null || _feet[Left] == null || _feet[Right] == null) return;
 
             for (int i = 0; i < 2; i++) _soleOffset[i] = MeasureSoleOffset(_feet[i]);
+
+            Avatar avatar = _animator.avatar;
+            bool humanoid = avatar != null && avatar.isValid && avatar.isHuman;
+            _useTorsoCorrections = !humanoid || torsoCorrectionsOnHumanoid;
+
             _ready = true;
         }
 
@@ -128,18 +139,29 @@ namespace Skyfall.Player.Animation
 
         private void OnAnimatorIK(int layerIndex)
         {
+            if (layerIndex != 0) return;
             if (!_ready) Initialize();
             if (!_ready) return;
 
             float deltaTime = Time.deltaTime > 0f ? Time.deltaTime : 0.02f;
             float blend = 1f - Mathf.Exp(-smoothing * deltaTime);
 
-            LevelTorso(deltaTime);
-            DampHead(deltaTime);
-            StabilizeHips();
-            ApplyStance();
+            bool sliding = motor != null && (motor.IsSliding || motor.IsDiving);
+            if (!sliding && _useTorsoCorrections)
+            {
+                LevelTorso(deltaTime);
+                DampHead(deltaTime);
+                StabilizeHips();
+                ApplyStance();
+            }
+            else
+            {
+                _hipsDelta = Quaternion.identity;
+                _stanceFoot[Left] = _feet[Left].position;
+                _stanceFoot[Right] = _feet[Right].position;
+            }
 
-            bool grounded = motor == null || motor.IsGrounded;
+            bool grounded = (motor == null || motor.IsGrounded) && !sliding;
             float lowestGap = float.PositiveInfinity;
 
             for (int i = 0; i < 2; i++)
