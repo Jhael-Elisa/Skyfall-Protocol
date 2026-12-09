@@ -49,6 +49,9 @@ namespace Skyfall.Survival
         /// <summary>Se dispara una sola vez al llegar la salud a cero.</summary>
         public event Action Died;
 
+        /// <summary>Se dispara en cada golpe recibido con la cantidad de daño entrante (antes de que el escudo lo absorba).</summary>
+        public event Action<float> Damaged;
+
         private void Awake()
         {
             health = Mathf.Clamp(health <= 0f ? maxHealth : health, 0f, maxHealth);
@@ -89,6 +92,8 @@ namespace Skyfall.Survival
         public void Damage(float amount)
         {
             if (IsDead || amount <= 0f) return;
+
+            Damaged?.Invoke(amount);
 
             if (Shield > 0f)
             {
@@ -144,5 +149,8 @@ namespace Skyfall.Survival
             thirst = maxThirst;
             IsDead = false;
         }
+
+        /// <summary>Elimina el escudo acumulado (reinicio de partida).</summary>
+        public void ClearShield() => Shield = 0f;
     }
 }

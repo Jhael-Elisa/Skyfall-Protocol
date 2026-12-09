@@ -6,6 +6,15 @@ using UnityEngine;
 
 namespace Skyfall.Paintball
 {
+    /// <summary>Tipo de objetivo alcanzado por un disparo directo del tirador local.</summary>
+    public enum PaintballHitKind
+    {
+        None,
+        Target,
+        Player,
+        Animal
+    }
+
     /// <summary>
     /// Proyectil físico de Paintball: vuela con caída parabólica real, estela del color elegido,
     /// detección continua de colisiones mediante barrido (SphereCast) por frame para no atravesar
@@ -21,6 +30,12 @@ namespace Skyfall.Paintball
 
         public static void NotifyExternalHit() => LocalShotLanded?.Invoke(true);
 
+        /// <summary>
+        /// Impacto de un disparo directo del tirador local (excluye la metralla de granadas), con el tipo de
+        /// objetivo alcanzado. Sirve para confirmar impactos y calcular la precisión sin inflarla.
+        /// </summary>
+        public static event Action<PaintballHitKind> LocalDirectHit;
+
         private Vector3 _velocity;
         private Color _color;
         private float _damage;
@@ -28,6 +43,7 @@ namespace Skyfall.Paintball
         private ulong _shooterClientId;
         private bool _isAuthoritative;
         private bool _isLocalShooter;
+        private bool _fromGrenade;
         private float _age;
         private bool _impacted;
 
@@ -47,7 +63,8 @@ namespace Skyfall.Paintball
             GameObject shooterRoot,
             ulong shooterClientId,
             bool isAuthoritative,
-            bool isLocalShooter)
+            bool isLocalShooter,
+            bool fromGrenade = false)
         {
             EnsureSharedVisuals();
 
@@ -94,6 +111,7 @@ namespace Skyfall.Paintball
             projectile._shooterClientId = shooterClientId;
             projectile._isAuthoritative = isAuthoritative;
             projectile._isLocalShooter = isLocalShooter;
+            projectile._fromGrenade = fromGrenade;
             return projectile;
         }
 
@@ -197,18 +215,22 @@ namespace Skyfall.Paintball
             Transform hitTransform = hit.collider.transform;
             PaintSplatManager.Ensure().SpawnImpact(point, normal, _color, hitTransform, 1f, _velocity.normalized);
 
-            bool scoredTargetHit = ProcessHitTarget(hitTransform, point, normal);
+            bool scoredTargetHit = ProcessHitTarget(hitTransform, point, normal, out PaintballHitKind hitKind);
 
             if (_isLocalShooter && scoredTargetHit)
+            {
                 LocalShotLanded?.Invoke(true);
+                if (!_fromGrenade) LocalDirectHit?.Invoke(hitKind);
+            }
 
             if (_renderer != null) _renderer.enabled = false;
             if (_trail != null) _trail.emitting = false;
             Destroy(gameObject, 0.16f);
         }
 
-        private bool ProcessHitTarget(Transform hitTransform, Vector3 point, Vector3 normal)
+        private bool ProcessHitTarget(Transform hitTransform, Vector3 point, Vector3 normal, out PaintballHitKind kind)
         {
+            kind = PaintballHitKind.None;
             var info = new PaintballHitInfo
             {
                 Point = point,
@@ -226,6 +248,7 @@ namespace Skyfall.Paintball
             if (hittable != null)
             {
                 hittable.OnPaintballHit(info);
+                kind = PaintballHitKind.Target;
                 return true;
             }
 
@@ -236,6 +259,7 @@ namespace Skyfall.Paintball
                 PaintCoatReceiver.ApplyCoat(onlineTarget.gameObject, _color, 0.8f);
                 if (_isAuthoritative && OnlineRoom.Active)
                     onlineTarget.ApplyServerPaintballHit(_damage, _shooterClientId, _color);
+                kind = PaintballHitKind.Player;
                 return true;
             }
 
@@ -246,6 +270,7 @@ namespace Skyfall.Paintball
                 PaintCoatReceiver.ApplyCoat(stats.gameObject, _color, 0.8f);
                 if (_isAuthoritative && !OnlineRoom.Active)
                     stats.Damage(_damage);
+                kind = PaintballHitKind.Player;
                 return true;
             }
 
@@ -255,6 +280,7 @@ namespace Skyfall.Paintball
             {
                 PaintCoatReceiver.ApplyCoat(wolf.gameObject, _color, 0.82f);
                 if (_isAuthoritative) ApplyFaunaTag(wolf.gameObject, _damage, wolf.Die);
+                kind = PaintballHitKind.Animal;
                 return true;
             }
 
@@ -263,6 +289,7 @@ namespace Skyfall.Paintball
             {
                 PaintCoatReceiver.ApplyCoat(boar.gameObject, _color, 0.82f);
                 if (_isAuthoritative) ApplyFaunaTag(boar.gameObject, _damage, boar.Die);
+                kind = PaintballHitKind.Animal;
                 return true;
             }
 
@@ -270,6 +297,7 @@ namespace Skyfall.Paintball
             if (creature != null)
             {
                 PaintCoatReceiver.ApplyCoat(creature.gameObject, _color, 0.82f);
+                kind = PaintballHitKind.Animal;
                 return true;
             }
 

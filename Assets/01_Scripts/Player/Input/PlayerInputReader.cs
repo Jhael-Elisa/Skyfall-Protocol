@@ -8,6 +8,12 @@ namespace Skyfall.Player.Input
     [DefaultExecutionOrder(-200)]
     public sealed class PlayerInputReader : MonoBehaviour, IPlayerInputSource
     {
+        // Etiquetas de las teclas tal y como están enlazadas en Update(); la interfaz las usa para no inventar atajos.
+        public const string GrenadeKeyLabel = "G";
+        public const string GrenadeAltKeyLabel = "Q";
+        public const string ReloadKeyLabel = "R";
+        public const string SlideKeyLabel = "F";
+        public const string CycleColorKeyLabel = "C";
         public Vector2 Move { get; private set; }
         public Vector2 Look { get; private set; }
         public bool SprintHeld { get; private set; }

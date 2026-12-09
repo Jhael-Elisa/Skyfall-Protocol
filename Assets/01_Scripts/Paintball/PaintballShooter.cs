@@ -117,6 +117,42 @@ namespace Skyfall.Paintball
 
         public event Action StateChanged;
 
+        // --- Eventos para la interfaz (solo notificación; no alteran la lógica de disparo) ---
+        /// <summary>Se dispara una vez por cada bola de pintura disparada por el jugador local.</summary>
+        public event Action ShotFired;
+        /// <summary>Se dispara al lanzar una granada de pintura.</summary>
+        public event Action GrenadeThrown;
+        public event Action ReloadStarted;
+        public event Action ReloadCompleted;
+        /// <summary>Power-Up aplicado. El valor es duración (s) para Speed/RapidFire, cantidad para granadas y escudo.</summary>
+        public event Action<PaintPowerUpType, float> PowerUpGranted;
+
+        /// <summary>Marcadora del jugador local de esta instancia del juego (null si no hay).</summary>
+        public static PaintballShooter Local { get; private set; }
+
+        public bool IsAiming { get; private set; }
+        public float ReloadDuration => reloadDuration;
+        public float GrenadeRegenSeconds => grenadeRegenSeconds;
+        /// <summary>Progreso (0-1) hacia la siguiente granada regenerada; 1 si ya está al máximo.</summary>
+        public float GrenadeRegenProgress01 => _grenades >= maxGrenades ? 1f : Mathf.Clamp01(_grenadeRegenTimer / Mathf.Max(0.01f, grenadeRegenSeconds));
+        /// <summary>Tiempo de espera restante entre lanzamientos (0 = listo).</summary>
+        public float GrenadeThrowCooldownRemaining => _grenadeThrowCooldown;
+        public bool HasInfiniteAmmo => _rapidFireTimer > 0f;
+
+        /// <summary>Reinicia munición, granadas y potenciadores (revancha).</summary>
+        public void ResetLoadout()
+        {
+            _ammo = hopperCapacity;
+            _grenades = Mathf.Min(2, maxGrenades);
+            _grenadeRegenTimer = 0f;
+            _grenadeThrowCooldown = 0f;
+            _reloadTimer = 0f;
+            _rapidFireTimer = 0f;
+            _speedBoostTimer = 0f;
+            if (_motor != null) _motor.SpeedMultiplier = 1f;
+            StateChanged?.Invoke();
+        }
+
         /// <summary>Garantiza que el jugador activo tenga su marcadora lista aunque la escena no haya sido regenerada.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void AutoAttachOnSceneLoad()
@@ -144,6 +180,7 @@ namespace Skyfall.Paintball
 
         private void Awake()
         {
+            Local = this;
             _ammo = hopperCapacity;
             _grenades = Mathf.Min(2, maxGrenades);
             _hopperBlock = new MaterialPropertyBlock();
@@ -176,6 +213,7 @@ namespace Skyfall.Paintball
         {
             _speedBoostTimer = Mathf.Max(_speedBoostTimer, duration);
             if (_motor != null) _motor.SpeedMultiplier = 1.45f;
+            PowerUpGranted?.Invoke(PaintPowerUpType.SpeedBoost, duration);
             StateChanged?.Invoke();
         }
 
@@ -184,18 +222,22 @@ namespace Skyfall.Paintball
             _rapidFireTimer = Mathf.Max(_rapidFireTimer, duration);
             _ammo = hopperCapacity;
             _reloadTimer = 0f;
+            PowerUpGranted?.Invoke(PaintPowerUpType.RapidFire, duration);
             StateChanged?.Invoke();
         }
 
         public void GrantGrenades(int count = 2)
         {
+            int before = _grenades;
             _grenades = Mathf.Min(maxGrenades, _grenades + Mathf.Max(1, count));
+            PowerUpGranted?.Invoke(PaintPowerUpType.GrenadePack, _grenades - before);
             StateChanged?.Invoke();
         }
 
         public void GrantPaintShield(float amount = 40f)
         {
             if (_stats != null) _stats.AddShield(amount);
+            PowerUpGranted?.Invoke(PaintPowerUpType.PaintShield, amount);
             StateChanged?.Invoke();
         }
 
@@ -206,6 +248,7 @@ namespace Skyfall.Paintball
 
         private void OnDestroy()
         {
+            if (Local == this) Local = null;
             if (_markerRoot != null) Destroy(_markerRoot.gameObject);
         }
 
@@ -280,6 +323,7 @@ namespace Skyfall.Paintball
                 {
                     _reloadTimer = 0f;
                     _ammo = hopperCapacity;
+                    ReloadCompleted?.Invoke();
                     StateChanged?.Invoke();
                 }
             }
@@ -289,6 +333,7 @@ namespace Skyfall.Paintball
             }
 
             bool aiming = _input.AimHeld;
+            IsAiming = aiming;
             bool wantsFire = _input.FirePressed || (_input.FireHeld && _fireCooldown <= 0f);
 
             if (aiming || wantsFire)
@@ -325,6 +370,7 @@ namespace Skyfall.Paintball
             if (IsReloading || _ammo >= hopperCapacity) return;
             _reloadTimer = reloadDuration;
             PaintSplatManager.Ensure().PlayReloadSound(transform.position + Vector3.up * 1.3f);
+            ReloadStarted?.Invoke();
             StateChanged?.Invoke();
         }
 
@@ -384,6 +430,7 @@ namespace Skyfall.Paintball
                     isLocalShooter: true);
             }
 
+            ShotFired?.Invoke();
             if (_ammo == 0) BeginReload();
             else StateChanged?.Invoke();
         }
@@ -393,6 +440,7 @@ namespace Skyfall.Paintball
             _grenades = Mathf.Max(0, _grenades - 1);
             _grenadeThrowCooldown = 0.65f;
             _faceCameraHoldTimer = 0.55f;
+            GrenadeThrown?.Invoke();
 
             Vector3 origin = GetMuzzleWorldPosition() + Vector3.up * 0.12f;
             Vector3 forward = _mainCamera != null ? _mainCamera.transform.forward : transform.forward;

@@ -180,7 +180,8 @@ namespace Skyfall.Paintball
                     _throwerRoot,
                     _throwerClientId,
                     isAuthoritative: _isAuthoritative,
-                    isLocalShooter: _isLocalThrower);
+                    isLocalShooter: _isLocalThrower,
+                    fromGrenade: true);
             }
 
             ApplyAreaDamageAndKnockback(center, _color, BlastRadius, MaxBlastDamage, _throwerRoot, _throwerClientId, _isAuthoritative, _isLocalThrower);

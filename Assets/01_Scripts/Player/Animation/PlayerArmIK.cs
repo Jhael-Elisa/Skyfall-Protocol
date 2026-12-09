@@ -64,8 +64,12 @@ namespace Skyfall.Player.Animation
 
         private void OnAnimatorIK(int layerIndex)
         {
+            if (layerIndex != 0) return;
             if (!_ready) Initialize();
             if (!_ready) return;
+
+            // Si TutorialShooterAvatar controla las manos para sostener la marcadora de paintball, no sobrescribirlas.
+            if (GetComponent<Skyfall.Paintball.TutorialShooterAvatar>() != null) return;
 
             float deltaTime = Time.deltaTime > 0f ? Time.deltaTime : 0.02f;
             float target = motor != null && motor.IsGrounded && NormalizedSpeed > 0.12f ? 1f : 0f;

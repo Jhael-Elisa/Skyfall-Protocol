@@ -93,7 +93,8 @@ namespace Skyfall.Player.Animation
         {
             _animator = GetComponent<Animator>();
             if (motor == null) motor = GetComponentInParent<PlayerMotor>();
-            _layers = groundMask.value & ~(1 << gameObject.layer);
+            int ignoreMask = (1 << gameObject.layer) | (motor != null ? (1 << motor.gameObject.layer) : 0);
+            _layers = groundMask.value & ~ignoreMask;
         }
 
         private void Start()

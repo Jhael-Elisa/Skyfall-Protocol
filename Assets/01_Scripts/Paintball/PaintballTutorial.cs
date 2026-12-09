@@ -40,21 +40,19 @@ namespace Skyfall.Paintball
             if (character != null) character.enabled = false;
             player.transform.position = spawn;
             Vector3 forward = Vector3.ProjectOnPlane(arena.transform.forward, Vector3.up).normalized;
-            player.transform.rotation = Quaternion.LookRotation(forward, Vector3.up);
+            if (forward.sqrMagnitude > 0.001f)
+                player.transform.rotation = Quaternion.LookRotation(forward, Vector3.up);
             if (character != null) character.enabled = true;
-        }
+            player.SnapToGround();
 
-        private void OnGUI()
-        {
-            if (leaving) return;
-            GUI.Box(new Rect(16, 16, 400, 112), "TUTORIAL DE PAINTBALL");
-            GUI.Label(new Rect(32, 48, 365, 28), "Practica con los inflables y las dianas.");
-            GUI.Label(new Rect(32, 80, 365, 28), "Pulsa F para terminar e ir al valle.");
+            var rig = FindAnyObjectByType<Skyfall.Player.CameraRig.ThirdPersonCameraRig>();
+            if (rig != null) rig.SnapBehindTarget();
         }
 
         private void Update()
         {
-            if (Keyboard.current != null && Keyboard.current.fKey.wasPressedThisFrame)
+            if (Keyboard.current != null &&
+                (Keyboard.current.enterKey.wasPressedThisFrame || Keyboard.current.numpadEnterKey.wasPressedThisFrame))
                 Finish();
         }
 

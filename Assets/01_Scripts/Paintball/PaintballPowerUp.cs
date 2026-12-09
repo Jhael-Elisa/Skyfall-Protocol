@@ -32,6 +32,10 @@ namespace Skyfall.Paintball
         private Collider[] _allColliders;
         private PaintballShooter _cachedShooter;
 
+        public PaintPowerUpType Type => powerUpType;
+        /// <summary>True mientras el Power-Up está disponible para recogerse (no en reaparición).</summary>
+        public bool IsAvailable => _available;
+
         public void Configure(PaintPowerUpType type, Transform visual)
         {
             powerUpType = type;
@@ -133,6 +137,8 @@ namespace Skyfall.Paintball
                     break;
             }
 
+            // Con el HUD de Paintball activo, la notificación del Power-Up la muestra PaintballNotificationUI.
+            if (Skyfall.UI.PaintballHUD.PaintballHUDController.IsActive) return;
             var hud = FindAnyObjectByType<SurvivalHUD>();
             if (hud != null) hud.Toast(message);
         }

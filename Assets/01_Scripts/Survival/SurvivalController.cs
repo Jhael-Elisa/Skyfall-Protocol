@@ -54,6 +54,7 @@ namespace Skyfall.Survival
             hud = SurvivalHUD.Ensure(this);
             hud.Bind(stats, inventory);
             hud.BindPaintball(shooter);
+            Skyfall.UI.PaintballHUD.PaintballHUDController.EnsureFor(this, hud, shooter);
 
             PlayerInteraction.ItemPickedUp += OnItemPickedUp;
             stats.Died += OnDied;
@@ -199,11 +200,27 @@ namespace Skyfall.Survival
             SaveGame(false);
         }
 
+        /// <summary>Restaura al jugador local al inicio de una revancha (posición, salud, escudo y equipo).</summary>
+        public void ResetForRematch()
+        {
+            if (stats == null) return;
+            Teleport(SafePosition(spawnPosition, transform.eulerAngles.y));
+            stats.ResetToFull();
+            stats.ClearShield();
+            var shooter = GetComponent<PaintballShooter>();
+            if (shooter != null) shooter.ResetLoadout();
+            if (hud != null) hud.HideDeath();
+        }
+
         private void Teleport(Vector3 position)
         {
             if (controller != null) controller.enabled = false;
             transform.position = position;
             if (controller != null) controller.enabled = true;
+            var motor = GetComponent<Skyfall.Player.Movement.PlayerMotor>();
+            if (motor != null) motor.SnapToGround();
+            var rig = FindAnyObjectByType<Skyfall.Player.CameraRig.ThirdPersonCameraRig>();
+            if (rig != null) rig.SnapBehindTarget();
         }
 
         /// <summary>Evita cargar una posición corrupta o bajo el terreno.</summary>

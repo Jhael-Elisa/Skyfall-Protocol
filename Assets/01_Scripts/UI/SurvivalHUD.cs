@@ -6,6 +6,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace Skyfall.UI
@@ -43,8 +44,10 @@ namespace Skyfall.UI
 
         private GameObject crosshairRoot;
         private readonly RectTransform[] crosshairPips = new RectTransform[4];
+        private readonly RectTransform[] crosshairPipBorders = new RectTransform[4];
         private readonly Image[] crosshairPipImages = new Image[4];
         private Image crosshairCenterDot;
+        private float crosshairDisplayedGap = 15f;
         private CanvasGroup hitmarkerGroup;
         private float hitmarkerTimer;
 
@@ -55,6 +58,15 @@ namespace Skyfall.UI
         private Text paintBuffText;
         private Text paintStatusText;
         private Text paintScoreText;
+        private bool tutorialCombatHud;
+        private Image tutorialHealthFill, tutorialShieldFill;
+        private Text tutorialHealthText, tutorialShieldText, tutorialScoreText, tutorialClockText;
+        private Text tutorialGrenadeText, tutorialBoostText, tutorialShieldAbilityText;
+        private Text tutorialAmmoText;
+        private Image tutorialAmmoFill;
+        private readonly Image[] radarBlips = new Image[24];
+        private PaintballTarget[] radarTargets;
+        private RectTransform radarCenter;
 
         private readonly SlotView[] hotbar = new SlotView[Inventory.HotbarSize];
         private readonly SlotView[] bag = new SlotView[Inventory.SlotCount];
@@ -71,11 +83,13 @@ namespace Skyfall.UI
         private bool manualOpenedFromPause;
         private bool deathOpen;
 
+        /// <summary>True si el HUD heredado tiene abierto un panel que bloquea el juego (pausa, bolsa, manual o muerte).</summary>
+        public bool PanelOpen => bagOpen || pauseOpen || manualOpen || deathOpen;
+
         private int shownHealth = -1, shownHunger = -1, shownThirst = -1;
         private int lastWood = -1, lastStone = -1, lastStage = -1;
 
-        public static SurvivalHUD Ensure(SurvivalController controller)
-        {
+        public static SurvivalHUD Ensure(SurvivalController controller)        {
             SurvivalHUD existing = FindAnyObjectByType<SurvivalHUD>();
             if (existing != null)
             {
@@ -156,15 +170,21 @@ namespace Skyfall.UI
             EnsureEventSystem();
 
             var root = (RectTransform)transform;
+            tutorialCombatHud = SceneManager.GetActiveScene().name == PaintballTutorial.SceneName;
 
             vignette = NewImage("Vignette", root, UITheme.White, new Color(0.55f, 0.04f, 0.04f, 0f));
             FullScreen(vignette.rectTransform);
 
-            BuildVitals(root);
-            BuildObjective(root);
-            BuildHelpChip(root);
-            BuildHotbar(root);
-            BuildPaintballHUD(root);
+            if (tutorialCombatHud)
+                BuildTutorialCombatHUD(root);
+            else
+            {
+                BuildVitals(root);
+                BuildObjective(root);
+                BuildHelpChip(root);
+                BuildHotbar(root);
+                BuildPaintballHUD(root);
+            }
             BuildCrosshair(root);
             BuildToast(root);
 
@@ -368,27 +388,224 @@ namespace Skyfall.UI
             paintAmmoFill.fillAmount = 1f;
         }
 
+        private void BuildTutorialCombatHUD(RectTransform root)
+        {
+            Color navy = new Color(0.025f, 0.07f, 0.15f, 0.88f);
+            Color blue = new Color(0.16f, 0.68f, 1f);
+            Color green = new Color(0.34f, 0.95f, 0.25f);
+
+            Image radar = NewImage("ArenaRadar", root, UITheme.Pill, navy);
+            Place(radar.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(32f, -30f), new Vector2(206f, 206f));
+            Image radarRim = NewImage("RadarRim", radar.transform, UITheme.Pill, new Color(0.22f, 0.69f, 1f, 0.24f));
+            Place(radarRim.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(188f, 188f));
+            Image radarFace = NewImage("RadarFace", radar.transform, UITheme.Pill, new Color(0.02f, 0.055f, 0.11f, 0.93f));
+            Place(radarFace.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(182f, 182f));
+            for (int i = 0; i < 2; i++)
+            {
+                Image ring = NewImage("RangeRing", radarFace.transform, UITheme.Pill,
+                    new Color(0.15f, 0.55f, 0.85f, 0.13f));
+                float size = i == 0 ? 120f : 64f;
+                Place(ring.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                    Vector2.zero, new Vector2(size, size));
+            }
+            radarCenter = NewRect("RadarBlips", radarFace.transform);
+            Place(radarCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(176f, 176f));
+            for (int i = 0; i < radarBlips.Length; i++)
+            {
+                radarBlips[i] = NewImage("TargetBlip", radarCenter, UITheme.Pill, new Color(1f, 0.30f, 0.39f));
+                Place(radarBlips[i].rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                    Vector2.zero, new Vector2(7f, 7f));
+                radarBlips[i].gameObject.SetActive(false);
+            }
+            Text north = NewLabel("North", radar.transform, "N", 17, Color.white, TextAnchor.MiddleCenter);
+            north.fontStyle = FontStyle.Bold;
+            Place(north.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -3f), new Vector2(32f, 22f));
+            Text player = NewLabel("Player", radarCenter, "▲", 25, blue, TextAnchor.MiddleCenter);
+            Place(player.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(30f, 30f));
+
+            Image score = NewImage("TutorialScore", root, UITheme.Panel, navy, true);
+            Place(score.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -20f), new Vector2(470f, 94f));
+            Image leftAccent = NewImage("BlueAccent", score.transform, UITheme.White, blue);
+            Place(leftAccent.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
+                new Vector2(0f, 0f), new Vector2(5f, 74f));
+            Text label = NewLabel("ScoreLabel", score.transform, "ENTRENAMIENTO  ·  DIANAS", 18,
+                new Color(0.67f, 0.82f, 1f), TextAnchor.MiddleLeft);
+            label.fontStyle = FontStyle.Bold;
+            Place(label.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(24f, -14f), new Vector2(290f, 27f));
+            tutorialScoreText = NewLabel("ScoreValue", score.transform, "0 / 0", 38, Color.white, TextAnchor.MiddleLeft);
+            tutorialScoreText.fontStyle = FontStyle.Bold;
+            Place(tutorialScoreText.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f),
+                new Vector2(24f, 12f), new Vector2(180f, 46f));
+            tutorialClockText = NewLabel("PracticeClock", score.transform, "00:00", 36, Color.white, TextAnchor.MiddleCenter);
+            tutorialClockText.fontStyle = FontStyle.Bold;
+            Place(tutorialClockText.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
+                new Vector2(-18f, 0f), new Vector2(154f, 54f));
+
+            Image help = NewImage("TutorialHelp", root, UITheme.Panel, navy, true);
+            Place(help.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-28f, -28f), new Vector2(320f, 70f));
+            Text helpText = NewLabel("Help", help.transform, "F  DESLIZAR    ·    ENTER  SALIR", 15,
+                new Color(0.77f, 0.89f, 1f), TextAnchor.MiddleCenter);
+            helpText.fontStyle = FontStyle.Bold;
+            Stretch(helpText.rectTransform, 12f);
+
+            Image vitals = NewImage("CombatVitals", root, UITheme.Panel, navy, true);
+            Place(vitals.rectTransform, Vector2.zero, Vector2.zero, new Vector2(30f, 28f), new Vector2(340f, 124f));
+            BuildCombatVitalRow(vitals.transform, "ESCUDO", blue, 66f, out tutorialShieldFill, out tutorialShieldText);
+            BuildCombatVitalRow(vitals.transform, "SALUD", green, 16f, out tutorialHealthFill, out tutorialHealthText);
+
+            RectTransform abilities = NewRect("CombatAbilities", root);
+            Place(abilities, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, 28f), new Vector2(342f, 112f));
+            tutorialGrenadeText = BuildCombatAbility(abilities, -116f, "G", "GRANADA", blue);
+            tutorialBoostText = BuildCombatAbility(abilities, 0f, "F", "DESLIZAR", blue);
+            tutorialShieldAbilityText = BuildCombatAbility(abilities, 116f, "AUTO", "ESCUDO", new Color(0.72f, 0.86f, 1f));
+
+            Image ammo = NewImage("CombatAmmo", root, UITheme.Panel, navy, true);
+            Place(ammo.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 0f),
+                new Vector2(-30f, 28f), new Vector2(340f, 126f));
+            Image ammoAccent = NewImage("AmmoAccent", ammo.transform, UITheme.White, blue);
+            Place(ammoAccent.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
+                Vector2.zero, new Vector2(5f, 108f));
+            Text ammoLabel = NewLabel("AmmoLabel", ammo.transform, "MARCADORA  ·  PAINTBALL", 14,
+                new Color(0.69f, 0.82f, 1f), TextAnchor.MiddleLeft);
+            ammoLabel.fontStyle = FontStyle.Bold;
+            Place(ammoLabel.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(20f, -12f), new Vector2(285f, 24f));
+            tutorialAmmoText = NewLabel("AmmoValue", ammo.transform, "40 / 40", 40, Color.white, TextAnchor.MiddleRight);
+            tutorialAmmoText.fontStyle = FontStyle.Bold;
+            Place(tutorialAmmoText.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
+                new Vector2(-18f, 0f), new Vector2(230f, 52f));
+            Image ammoTrack = NewImage("AmmoTrack", ammo.transform, UITheme.Track, Color.white, true);
+            Place(ammoTrack.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f),
+                new Vector2(20f, 14f), new Vector2(300f, 8f));
+            tutorialAmmoFill = NewImage("AmmoFill", ammoTrack.transform, UITheme.White, blue);
+            Stretch(tutorialAmmoFill.rectTransform);
+            tutorialAmmoFill.type = Image.Type.Filled;
+            tutorialAmmoFill.fillMethod = Image.FillMethod.Horizontal;
+        }
+
+        private static void BuildCombatVitalRow(Transform parent, string label, Color color, float y,
+            out Image fill, out Text value)
+        {
+            Text title = NewLabel(label + "Label", parent, label, 15, color, TextAnchor.MiddleLeft);
+            title.fontStyle = FontStyle.Bold;
+            Place(title.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f),
+                new Vector2(18f, y + 15f), new Vector2(100f, 24f));
+            value = NewLabel(label + "Value", parent, "0", 25, Color.white, TextAnchor.MiddleRight);
+            value.fontStyle = FontStyle.Bold;
+            Place(value.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 0f),
+                new Vector2(-18f, y + 13f), new Vector2(90f, 30f));
+            Image track = NewImage(label + "Track", parent, UITheme.Track, Color.white, true);
+            Place(track.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f),
+                new Vector2(18f, y), new Vector2(302f, 9f));
+            fill = NewImage(label + "Fill", track.transform, UITheme.White, color);
+            Stretch(fill.rectTransform);
+            fill.type = Image.Type.Filled;
+            fill.fillMethod = Image.FillMethod.Horizontal;
+        }
+
+        private static Text BuildCombatAbility(RectTransform parent, float x, string key, string name, Color color)
+        {
+            Image card = NewImage(name + "Card", parent, UITheme.Panel,
+                new Color(0.025f, 0.07f, 0.15f, 0.9f), true);
+            Place(card.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(x, 26f), new Vector2(96f, 86f));
+            Image accent = NewImage("Accent", card.transform, UITheme.White, color);
+            Place(accent.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                Vector2.zero, new Vector2(66f, 3f));
+            Text value = NewLabel("Value", card.transform, "", 25, Color.white, TextAnchor.MiddleCenter);
+            value.fontStyle = FontStyle.Bold;
+            Place(value.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0f, 5f), new Vector2(86f, 36f));
+            Text caption = NewLabel("Caption", card.transform, name, 12, color, TextAnchor.MiddleCenter);
+            caption.fontStyle = FontStyle.Bold;
+            Place(caption.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, 7f), new Vector2(88f, 18f));
+            Text keyLabel = NewLabel("Key", parent, key, 15, Color.white, TextAnchor.MiddleCenter);
+            keyLabel.fontStyle = FontStyle.Bold;
+            Place(keyLabel.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(x, 1f), new Vector2(32f, 22f));
+            return value;
+        }
+
+        private void UpdateTutorialCombatHUD()
+        {
+            tutorialHealthFill.fillAmount = stats.Health01;
+            tutorialHealthText.text = Mathf.CeilToInt(stats.Health).ToString();
+            tutorialShieldFill.fillAmount = stats.MaxShield > 0f ? stats.Shield / stats.MaxShield : 0f;
+            tutorialShieldText.text = Mathf.CeilToInt(stats.Shield).ToString();
+            int totalTargets = radarTargets != null ? radarTargets.Length : 0;
+            tutorialScoreText.text = $"{PaintballTarget.TotalTargetsHit} / {totalTargets}";
+            int elapsed = Mathf.FloorToInt(Time.timeSinceLevelLoad);
+            tutorialClockText.text = $"{elapsed / 60:00}:{elapsed % 60:00}";
+            tutorialGrenadeText.text = paintShooter != null ? paintShooter.CurrentGrenades.ToString() : "0";
+            tutorialBoostText.text = ">>";
+            tutorialShieldAbilityText.text = stats.Shield > 0f ? Mathf.CeilToInt(stats.Shield).ToString() : "—";
+            if (paintShooter != null)
+            {
+                tutorialAmmoText.text = paintShooter.IsReloading ? "RECARGA" :
+                    $"{paintShooter.CurrentAmmo} / {paintShooter.MaxAmmo}";
+                tutorialAmmoFill.fillAmount = paintShooter.IsReloading ? paintShooter.ReloadProgress01 :
+                    (paintShooter.MaxAmmo > 0 ? (float)paintShooter.CurrentAmmo / paintShooter.MaxAmmo : 0f);
+                tutorialAmmoFill.color = paintShooter.PaintColor;
+            }
+            if (radarTargets == null)
+                radarTargets = FindObjectsByType<PaintballTarget>(FindObjectsSortMode.None);
+            if (owner == null) return;
+            Transform player = owner.transform;
+            for (int i = 0; i < radarBlips.Length; i++)
+            {
+                bool show = i < radarTargets.Length && radarTargets[i] != null;
+                radarBlips[i].gameObject.SetActive(show);
+                if (!show) continue;
+                Vector3 offset = radarTargets[i].transform.position - player.position;
+                Vector3 relative = Quaternion.Inverse(player.rotation) * offset;
+                Vector2 position = Vector2.ClampMagnitude(new Vector2(relative.x, relative.z) * 0.24f, 76f);
+                radarBlips[i].rectTransform.anchoredPosition = position;
+            }
+        }
+
         private void BuildCrosshair(RectTransform root)
         {
             RectTransform center = NewRect("PaintCrosshair", root);
-            Place(center, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(96f, 96f));
+            Place(center, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(104f, 104f));
             crosshairRoot = center.gameObject;
 
+            Image dotBorder = NewImage("DotBorder", center, UITheme.Pill, new Color(0.025f, 0.045f, 0.06f, 0.9f));
+            Place(dotBorder.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(10f, 10f));
+            Image dotInner = NewImage("DotInner", center, UITheme.Pill, new Color(1f, 1f, 1f, 0.95f));
+            Place(dotInner.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(6f, 6f));
             crosshairCenterDot = NewImage("Dot", center, UITheme.Pill, Color.white);
             Place(crosshairCenterDot.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(5f, 5f));
+                Vector2.zero, new Vector2(3f, 3f));
 
             Vector2[] sizes =
             {
-                new Vector2(3f, 11f), // Top
-                new Vector2(3f, 11f), // Bottom
-                new Vector2(11f, 3f), // Left
-                new Vector2(11f, 3f)  // Right
+                new Vector2(3f, 13f), // Top
+                new Vector2(3f, 13f), // Bottom
+                new Vector2(13f, 3f), // Left
+                new Vector2(13f, 3f)  // Right
             };
 
             for (int i = 0; i < 4; i++)
             {
-                Image pip = NewImage($"Pip{i}", center, UITheme.White, new Color(1f, 1f, 1f, 0.88f));
+                Image border = NewImage($"PipBorder{i}", center, UITheme.Pill,
+                    new Color(0.025f, 0.045f, 0.06f, 0.9f));
+                Place(border.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                    Vector2.zero, sizes[i] + new Vector2(3f, 3f));
+                crosshairPipBorders[i] = border.rectTransform;
+                Image pip = NewImage($"Pip{i}", center, UITheme.Pill, Color.white);
                 Place(pip.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, sizes[i]);
                 crosshairPips[i] = pip.rectTransform;
                 crosshairPipImages[i] = pip;
@@ -533,6 +750,7 @@ namespace Skyfall.UI
             UpdateBars();
             UpdateObjective();
             UpdatePaintballHUD();
+            if (tutorialCombatHud) UpdateTutorialCombatHUD();
 
             if (toastTimer > 0f)
             {
@@ -546,6 +764,7 @@ namespace Skyfall.UI
 
         private void UpdateBars()
         {
+            if (healthFill == null) return;
             healthFill.fillAmount = stats.Health01;
             hungerFill.fillAmount = stats.Hunger01;
             thirstFill.fillAmount = stats.Thirst01;
@@ -759,15 +978,28 @@ namespace Skyfall.UI
 
             Color c = paintShooter.PaintColor;
             if (paintColorSwatch != null) paintColorSwatch.color = c;
-            if (crosshairCenterDot != null) crosshairCenterDot.color = c;
+            if (crosshairCenterDot != null)
+                crosshairCenterDot.color = tutorialCombatHud ? new Color(0.24f, 0.82f, 1f) : c;
 
-            float gap = Mathf.Lerp(10f, 26f, paintShooter.SpreadNormalized);
+            float targetGap = Mathf.Lerp(14f, 30f, paintShooter.SpreadNormalized);
+            crosshairDisplayedGap = Mathf.Lerp(crosshairDisplayedGap, targetGap,
+                1f - Mathf.Exp(-18f * Time.unscaledDeltaTime));
             if (crosshairPips[0] != null)
             {
-                crosshairPips[0].anchoredPosition = new Vector2(0f, gap);
-                crosshairPips[1].anchoredPosition = new Vector2(0f, -gap);
-                crosshairPips[2].anchoredPosition = new Vector2(-gap, 0f);
-                crosshairPips[3].anchoredPosition = new Vector2(gap, 0f);
+                Vector2[] positions =
+                {
+                    new Vector2(0f, crosshairDisplayedGap),
+                    new Vector2(0f, -crosshairDisplayedGap),
+                    new Vector2(-crosshairDisplayedGap, 0f),
+                    new Vector2(crosshairDisplayedGap, 0f)
+                };
+                Color pipColor = tutorialCombatHud ? new Color(0.65f, 0.92f, 1f) : Color.Lerp(Color.white, c, 0.35f);
+                for (int i = 0; i < 4; i++)
+                {
+                    crosshairPips[i].anchoredPosition = positions[i];
+                    crosshairPipBorders[i].anchoredPosition = positions[i];
+                    crosshairPipImages[i].color = pipColor;
+                }
             }
 
             if (paintAmmoText != null)

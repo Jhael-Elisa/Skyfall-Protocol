@@ -42,6 +42,29 @@ namespace Skyfall.Core
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         public readonly NetworkVariable<int> PaintballScore = new(0,
             NetworkVariableReadPermission.Everyone, NetworkVariableReadWriteSafety());
+
+        // --- Estadísticas y estado de partida (escribe únicamente el servidor) ---
+        public readonly NetworkVariable<int> PaintballDeaths = new(0,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        // Solo se usan las variables de la instancia del anfitrión (ver OnlinePlayer.Host).
+        public readonly NetworkVariable<int> MatchPhase = new(0,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        public readonly NetworkVariable<double> MatchPhaseStart = new(0d,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        public readonly NetworkVariable<float> MatchDuration = new(0f,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        public readonly NetworkVariable<long> MatchWinner = new(-1L,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        public readonly NetworkVariable<int> RematchVotes = new(0,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        private readonly HashSet<ulong> rematchVoters = new();
+
+        /// <summary>Eliminación confirmada por el servidor (atacante, víctima). Se emite una vez por máquina.</summary>
+        public static event System.Action<ulong, ulong> EliminationConfirmed;
+        /// <summary>El jugador local recibió daño de un rival (daño, id de cliente atacante).</summary>
+        public static event System.Action<float, ulong> LocalPlayerDamaged;
+        /// <summary>El servidor inició una revancha.</summary>
+        public static event System.Action MatchReset;
         private PlayerMotor local;
         private GameObject visual;
         private Animator animator;
@@ -55,6 +78,20 @@ namespace Skyfall.Core
         public static IReadOnlyList<OnlinePlayer> ActivePlayers => activePlayers;
         public static OnlinePlayer Local { get; private set; }
 
+        /// <summary>Jugador del anfitrión; sus variables de partida son la única fuente de verdad.</summary>
+        public static OnlinePlayer Host
+        {
+            get
+            {
+                for (int i = 0; i < activePlayers.Count; i++)
+                {
+                    OnlinePlayer p = activePlayers[i];
+                    if (p != null && p.IsSpawned && p.OwnerClientId == NetworkManager.ServerClientId) return p;
+                }
+                return null;
+            }
+        }
+
         private static NetworkVariableWritePermission NetworkVariableReadWriteSafety() => NetworkVariableWritePermission.Server;
 
         public override void OnNetworkSpawn()
@@ -66,6 +103,119 @@ namespace Skyfall.Core
         }
 
         private void SceneLoaded(Scene scene, LoadSceneMode mode) { attached = false; }
+
+        private void Update()
+        {
+            // Solo la instancia del anfitrión (servidor + dueño) conduce la máquina de estados de la partida.
+            if (IsSpawned && IsServer && IsOwner) TickMatch();
+        }
+
+        private void TickMatch()
+        {
+            double now = NetworkManager.ServerTime.Time;
+            switch ((PaintballMatchPhase)MatchPhase.Value)
+            {
+                case PaintballMatchPhase.Waiting:
+                    if (AllPlayersInGameplayScene()) SetMatchPhase(PaintballMatchPhase.Countdown, now);
+                    break;
+
+                case PaintballMatchPhase.Countdown:
+                    if (now - MatchPhaseStart.Value >= PaintballMatchRules.CountdownSeconds)
+                        SetMatchPhase(PaintballMatchPhase.Live, now);
+                    break;
+
+                case PaintballMatchPhase.Live:
+                    float elapsed = (float)(now - MatchPhaseStart.Value);
+                    bool scoreReached = false;
+                    if (PaintballMatchRules.ScoreLimit > 0)
+                        for (int i = 0; i < activePlayers.Count; i++)
+                            if (activePlayers[i] != null && activePlayers[i].PaintballScore.Value >= PaintballMatchRules.ScoreLimit)
+                                scoreReached = true;
+                    if (scoreReached || elapsed >= PaintballMatchRules.MatchSeconds)
+                        EndMatch(Mathf.Min(elapsed, PaintballMatchRules.MatchSeconds));
+                    break;
+            }
+        }
+
+        // Un jugador remoto solo envía su pose tras cargar la escena de juego y enlazar su personaje.
+        private static bool AllPlayersInGameplayScene()
+        {
+            if (activePlayers.Count < 2) return false;
+            for (int i = 0; i < activePlayers.Count; i++)
+                if (activePlayers[i] == null || activePlayers[i].Pose.Value.rotation == default) return false;
+            return true;
+        }
+
+        private void SetMatchPhase(PaintballMatchPhase phase, double serverTime)
+        {
+            MatchPhase.Value = (int)phase;
+            MatchPhaseStart.Value = serverTime;
+        }
+
+        private void EndMatch(float elapsed)
+        {
+            int top = -1;
+            bool tie = false;
+            ulong winner = 0;
+            for (int i = 0; i < activePlayers.Count; i++)
+            {
+                OnlinePlayer p = activePlayers[i];
+                if (p == null) continue;
+                int score = p.PaintballScore.Value;
+                if (score > top) { top = score; winner = p.OwnerClientId; tie = false; }
+                else if (score == top) tie = true;
+            }
+            MatchWinner.Value = tie ? -1L : (long)winner;
+            MatchDuration.Value = elapsed;
+            MatchPhase.Value = (int)PaintballMatchPhase.Ended;
+        }
+
+        /// <summary>El jugador local vota por una revancha; el servidor la inicia cuando todos votan.</summary>
+        public void RequestRematch()
+        {
+            if (IsSpawned && IsOwner) RematchServerRpc();
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        private void RematchServerRpc()
+        {
+            OnlinePlayer host = Host;
+            if (host == null || (PaintballMatchPhase)host.MatchPhase.Value != PaintballMatchPhase.Ended) return;
+            host.rematchVoters.Add(OwnerClientId);
+            host.RematchVotes.Value = host.rematchVoters.Count;
+            if (host.rematchVoters.Count >= activePlayers.Count) host.StartRematch();
+        }
+
+        private void StartRematch()
+        {
+            rematchVoters.Clear();
+            RematchVotes.Value = 0;
+            for (int i = 0; i < activePlayers.Count; i++)
+            {
+                if (activePlayers[i] == null) continue;
+                activePlayers[i].PaintballScore.Value = 0;
+                activePlayers[i].PaintballDeaths.Value = 0;
+            }
+            MatchWinner.Value = -1L;
+            MatchDuration.Value = 0f;
+            SetMatchPhase(PaintballMatchPhase.Countdown, NetworkManager.ServerTime.Time);
+            MatchResetRpc();
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        private void MatchResetRpc()
+        {
+            // Cada máquina reinicia únicamente a su propio jugador local.
+            if (Local != null) Local.ResetLocalForRematch();
+            MatchReset?.Invoke();
+        }
+
+        private void ResetLocalForRematch()
+        {
+            if (!IsOwner || local == null) return;
+            var controller = local.GetComponent<SurvivalController>();
+            if (controller != null) controller.ResetForRematch();
+        }
 
         private void LateUpdate()
         {
@@ -335,6 +485,7 @@ namespace Skyfall.Core
             PaintCoatReceiver.ApplyCoat(local.gameObject, c, 0.85f);
             bool wasAlive = !stats.IsDead;
             stats.Damage(damage);
+            LocalPlayerDamaged?.Invoke(damage, attackerClientId);
 
             if (wasAlive && stats.IsDead)
                 NotifyEliminationServerRpc(attackerClientId);
@@ -343,21 +494,31 @@ namespace Skyfall.Core
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
         private void NotifyEliminationServerRpc(ulong attackerClientId)
         {
+            // No se puntua fuera de la fase de juego (cuenta atrás o partida ya terminada).
+            OnlinePlayer host = Host;
+            var phase = host != null ? (PaintballMatchPhase)host.MatchPhase.Value : PaintballMatchPhase.Offline;
+            if (phase == PaintballMatchPhase.Ended || phase == PaintballMatchPhase.Countdown) return;
+
+            PaintballDeaths.Value += 1;
             for (int i = 0; i < activePlayers.Count; i++)
             {
                 OnlinePlayer player = activePlayers[i];
                 if (player != null && player.OwnerClientId == attackerClientId)
                 {
                     player.PaintballScore.Value += 1;
-                    AnnounceEliminationRpc(player.CharacterId.Value.ToString(), CharacterId.Value.ToString());
+                    AnnounceEliminationRpc(player.CharacterId.Value.ToString(), CharacterId.Value.ToString(), attackerClientId, OwnerClientId);
                     break;
                 }
             }
         }
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
-        private void AnnounceEliminationRpc(string winnerId, string defeatedId)
+        private void AnnounceEliminationRpc(string winnerId, string defeatedId, ulong attackerClientId, ulong victimClientId)
         {
+            EliminationConfirmed?.Invoke(attackerClientId, victimClientId);
+            // Con el HUD de Paintball activo, PaintballNotificationUI muestra el aviso.
+            if (Skyfall.UI.PaintballHUD.PaintballHUDController.IsActive) return;
+
             var hud = FindAnyObjectByType<SurvivalHUD>();
             if (hud == null) return;
 
@@ -377,6 +538,7 @@ namespace Skyfall.Core
         public override void OnNetworkDespawn()
         {
             activePlayers.Remove(this);
+            rematchVoters.Clear();
             SceneManager.sceneLoaded -= SceneLoaded;
             if (Local == this) Local = null;
             if (visual != null) Destroy(visual);
