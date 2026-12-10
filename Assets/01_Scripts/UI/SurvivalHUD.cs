@@ -2,6 +2,7 @@ using System;
 using Skyfall.Core;
 using Skyfall.Paintball;
 using Skyfall.Survival;
+using Skyfall.UI.PaintballHUD;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -568,7 +569,7 @@ namespace Skyfall.UI
                 tutorialAmmoFill.color = paintShooter.PaintColor;
             }
             if (radarTargets == null)
-                radarTargets = FindObjectsByType<PaintballTarget>(FindObjectsSortMode.None);
+                radarTargets = FindObjectsByType<PaintballTarget>(FindObjectsInactive.Exclude);
             if (owner == null) return;
             Transform player = owner.transform;
             for (int i = 0; i < radarBlips.Length; i++)
@@ -840,6 +841,10 @@ namespace Skyfall.UI
         {
             Keyboard keyboard = Keyboard.current;
             if (keyboard == null || deathOpen) return;
+
+            // El HUD moderno de paintball gestiona sus propios modales (resultados/ajustes).
+            // Mientras esten abiertos, el HUD heredado no debe abrir la pausa con Esc.
+            if (PaintballHUDController.ModalOpen) return;
 
             if (keyboard.escapeKey.wasPressedThisFrame)
             {

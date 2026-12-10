@@ -1,4 +1,4 @@
-using System;
+ï»¿using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -6,7 +6,7 @@ namespace Skyfall.UI.PaintballHUD
 {
     /// <summary>
     /// Sprites vectoriales generados una sola vez (SDF) para que el HUD no dependa de assets externos
-    /// y mantenga una iconografía coherente. Los iconos son blancos y se tiñen con Image.color.
+    /// y mantenga una iconografÃ­a coherente. Los iconos son blancos y se tiÃ±en con Image.color.
     /// </summary>
     public static class PaintballArt
     {
@@ -20,7 +20,7 @@ namespace Skyfall.UI.PaintballHUD
             Clock, Star, Warning, Reload, Diamond, Chevrons, Triangle, PlayerArrow, Plus, Bolt
         }
 
-        // ---------------------------------------------------------------- sprites públicos
+        // ---------------------------------------------------------------- sprites pÃºblicos
 
         public static Sprite WhitePixel => Get("white", () => Raster(4, 4, 100f, Vector4.zero, (x, y) => Color.white));
 
@@ -44,7 +44,7 @@ namespace Skyfall.UI.PaintballHUD
             return new Color(1f, 1f, 1f, a * a);
         }));
 
-        /// <summary>Anillo; thickness en fracción del radio (0-1).</summary>
+        /// <summary>Anillo; thickness en fracciÃ³n del radio (0-1).</summary>
         public static Sprite Ring(float thickness)
         {
             string key = "ring" + thickness.ToString("F2");
@@ -84,7 +84,7 @@ namespace Skyfall.UI.PaintballHUD
         public static Sprite PanelDark => Panel(new Color(0.063f, 0.094f, 0.125f, 0.74f),
             new Color(PaintballPalette.Cyan.r, PaintballPalette.Cyan.g, PaintballPalette.Cyan.b, 0.55f));
 
-        /// <summary>Hexágono con borde para habilidades/granadas.</summary>
+        /// <summary>HexÃ¡gono con borde para habilidades/granadas.</summary>
         public static Sprite Hexagon(bool outlineOnly = false)
         {
             return Get(outlineOnly ? "hexo" : "hex", () => Raster(96, 96, 100f, Vector4.zero, (x, y) =>
@@ -98,7 +98,7 @@ namespace Skyfall.UI.PaintballHUD
             }));
         }
 
-        /// <summary>Segmento de arco (±halfAngle) en la parte superior, con degradado radial. Para indicadores de daño.</summary>
+        /// <summary>Segmento de arco (Â±halfAngle) en la parte superior, con degradado radial. Para indicadores de daÃ±o.</summary>
         public static Sprite DamageArc => Get("damagearc", () => Raster(256, 256, 100f, Vector4.zero, (x, y) =>
         {
             Vector2 p = new Vector2(x + 0.5f - 128f, y + 0.5f - 128f) / 128f;
@@ -112,7 +112,7 @@ namespace Skyfall.UI.PaintballHUD
             return new Color(1f, 1f, 1f, a);
         }));
 
-        /// <summary>Vigneta roja de bordes para daño sin dirección conocida.</summary>
+        /// <summary>Vigneta roja de bordes para daÃ±o sin direcciÃ³n conocida.</summary>
         public static Sprite EdgeVignette => Get("edgevignette", () => Raster(128, 128, 100f, Vector4.zero, (x, y) =>
         {
             Vector2 p = new Vector2((x + 0.5f - 64f) / 64f, (y + 0.5f - 64f) / 64f);

@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using Skyfall.Core;
 using Skyfall.Paintball;
 using TMPro;
@@ -8,9 +8,9 @@ using UnityEngine.UI;
 namespace Skyfall.UI.PaintballHUD
 {
     /// <summary>
-    /// Indicadores de da�o direccional: arcos alrededor de la mira orientados hacia el atacante real
-    /// (posici�n del <see cref="OnlinePlayer"/>) y una vi�eta roja para da�o sin direcci�n conocida.
-    /// Redise�o visual AAA: arcos m�s delgados y elegantes, vi�eta suave, animaci�n de entrada/salida.
+    /// Indicadores de daño direccional: arcos alrededor de la mira orientados hacia el atacante real
+    /// (posición del <see cref="OnlinePlayer"/>) y una viñeta roja para daño sin dirección conocida.
+    /// Rediseño visual AAA: arcos más delgados y elegantes, viñeta suave, animación de entrada/salida.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class PaintballDamageIndicator : MonoBehaviour
@@ -51,7 +51,7 @@ namespace Skyfall.UI.PaintballHUD
             group.blocksRaycasts = false;
             group.interactable = false;
 
-            // Vi�eta de bordes suave
+            // Viñeta de bordes suave
             _vignette = PaintballUI.NewImage("Vignette", Root, PaintballArt.EdgeVignette,
                 new Color(PaintballPalette.DangerGlow.r, PaintballPalette.DangerGlow.g, PaintballPalette.DangerGlow.b, 0f));
             PaintballUI.Stretch(_vignette.rectTransform);
@@ -133,7 +133,7 @@ namespace Skyfall.UI.PaintballHUD
             }
             if (source == null)
             {
-                // Sin posici�n del atacante (p. ej. da�o ambiental): se usa un �ngulo neutro.
+                // Sin posición del atacante (p. ej. daño ambiental): se usa un ángulo neutro.
                 _flash = Mathf.Max(_flash, 0.5f);
                 return 0f;
             }
@@ -172,7 +172,7 @@ namespace Skyfall.UI.PaintballHUD
                 arc.Group.alpha = t;
                 float scale = Mathf.Lerp(1.1f, 1f, t);
                 arc.Rect.localScale = Vector3.one * scale;
-                // Transici�n de color: naranja -> rojo
+                // Transición de color: naranja -> rojo
                 arc.Image.color = Color.Lerp(
                     new Color(PaintballPalette.WarningGlow.r, PaintballPalette.WarningGlow.g, PaintballPalette.WarningGlow.b, t),
                     new Color(PaintballPalette.DangerGlow.r, PaintballPalette.DangerGlow.g, PaintballPalette.DangerGlow.b, t), t);

@@ -6,9 +6,9 @@ using UnityEngine.UI;
 namespace Skyfall.UI.PaintballHUD
 {
     /// <summary>
-    /// Panel de granadas de pintura: cantidad real, progreso de regeneraci�n y estado del lanzamiento.
+    /// Panel de granadas de pintura: cantidad real, progreso de regeneracion y estado del lanzamiento.
     /// Se coloca sobre el panel de arma o, en Valle, por encima del hotbar heredado.
-    /// Redise�o visual AAA: pips hexagonales, arco de regeneraci�n, animaci�n de lanzamiento.
+    /// Rediseno visual AAA: pips hexagonales, arco de regeneracion, animacion de lanzamiento.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class PaintballGrenadeUI : MonoBehaviour
@@ -76,7 +76,7 @@ namespace Skyfall.UI.PaintballHUD
 
             for (int i = 0; i < _pips.Length; i++)
             {
-                // Glow detr�s
+                // Glow detras
                 _pipGlows[i] = PaintballUI.NewImage("PipGlow" + i, _row, PaintballArt.Hexagon(true),
                     PaintballPalette.Warning.WithAlpha(0.25f));
                 _pipGlows[i].rectTransform.anchorMin = _pipGlows[i].rectTransform.anchorMax = new Vector2(0f, 0.5f);
@@ -94,13 +94,13 @@ namespace Skyfall.UI.PaintballHUD
                 _pips[i].rectTransform.sizeDelta = new Vector2(24f, 24f);
             }
 
-            // Contador num�rico
+            // Contador numerico
             _count = PaintballUI.NewLabel("Count", Root, "0", 32, PaintballPalette.TextPrimary,
                 TextAlignmentOptions.Right, FontStyles.Bold);
             PaintballUI.Place(_count.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
                 new Vector2(-24f, 6f), new Vector2(70f, 42f));
 
-            // Track de regeneraci�n
+            // Track de regeneracion
             _regenTrack = PaintballUI.NewImage("RegenTrack", Root, PaintballArt.Pill,
                 new Color(1f, 1f, 1f, 0.08f), true);
             PaintballUI.Place(_regenTrack.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f),

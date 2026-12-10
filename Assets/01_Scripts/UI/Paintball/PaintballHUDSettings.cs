@@ -23,14 +23,14 @@ namespace Skyfall.UI.PaintballHUD
         public static readonly string[] CrosshairColorNames = { "CYAN", "WHITE", "GREEN", "ORANGE", "PINK", "RED" };
 
         // Valores predeterminados
-        public const float DefaultCrosshairSize = 11f;
-        public const float DefaultCrosshairThickness = 3f;
-        public const float DefaultCrosshairGap = 9f;
+        public const float DefaultCrosshairSize = 16f;
+        public const float DefaultCrosshairThickness = 3.2f;
+        public const float DefaultCrosshairGap = 7f;
         public const int DefaultCrosshairColor = 0;
         public const float DefaultCrosshairOpacity = 0.95f;
         public const float DefaultCrosshairScale = 1f;
         public const float DefaultElementScale = 1f;
-        public const float DefaultMinimapZoom = 45f;
+        public const float DefaultMinimapZoom = 32f;
 
         public static float HudScale
         {

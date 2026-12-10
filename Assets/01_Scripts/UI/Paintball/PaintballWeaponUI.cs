@@ -34,7 +34,7 @@ namespace Skyfall.UI.PaintballHUD
             root.anchorMin = root.anchorMax = new Vector2(1f, 0f);
             root.pivot = new Vector2(1f, 0f);
             root.anchoredPosition = new Vector2(-24f, 24f);
-            root.sizeDelta = new Vector2(320f, 150f);
+            root.sizeDelta = new Vector2(340f, 158f);
 
             var weapon = root.gameObject.AddComponent<PaintballWeaponUI>();
             weapon.Root = root;
@@ -57,60 +57,62 @@ namespace Skyfall.UI.PaintballHUD
             // Acento vertical con color de pintura
             _accent = PaintballUI.NewImage("Accent", Root, PaintballArt.WhitePixel, PaintballPalette.Cyan.WithAlpha(PaintballPalette.AccentAlpha));
             PaintballUI.Place(_accent.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                Vector2.zero, new Vector2(4f, 118f));
+                Vector2.zero, new Vector2(4f, 126f));
 
             // Swatch de color de pintura
             _swatch = PaintballUI.NewImage("Swatch", Root, PaintballArt.Circle, PaintballPalette.Cyan);
             PaintballUI.Place(_swatch.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(18f, -16f), new Vector2(28f, 28f));
+                new Vector2(18f, -18f), new Vector2(26f, 26f));
 
             // Nombre del color
-            _colorName = PaintballUI.NewLabel("ColorName", Root, "CIAN", 14, PaintballPalette.CyanGlow,
+            _colorName = PaintballUI.NewLabel("ColorName", Root, "CIAN", 15, PaintballPalette.CyanGlow,
                 TextAlignmentOptions.Left, FontStyles.Bold);
             PaintballUI.Place(_colorName.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(52f, -16f), new Vector2(180f, 24f));
+                new Vector2(52f, -16f), new Vector2(150f, 26f));
+            _colorName.overflowMode = TextOverflowModes.Ellipsis;
 
-            // Fila de munición
+            // Texto de estado (parte superior derecha, fuera de la fila de municion)
+            _statusText = PaintballUI.NewLabel("Status", Root, "LISTO", 11, PaintballPalette.TextMuted,
+                TextAlignmentOptions.Right, FontStyles.Bold);
+            PaintballUI.Place(_statusText.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-18f, -18f), new Vector2(120f, 24f));
+            _statusText.overflowMode = TextOverflowModes.Ellipsis;
+
+            // Fila de municion
             _ammoRow = PaintballUI.NewRect("AmmoRow", Root);
             PaintballUI.Place(_ammoRow, new Vector2(0f, 0f), new Vector2(0f, 0f),
-                new Vector2(18f, 20f), new Vector2(284f, 84f));
+                new Vector2(18f, 18f), new Vector2(304f, 88f));
 
-            // Munición principal (número grande)
-            _ammoText = PaintballUI.NewLabel("Ammo", _ammoRow, "0 / 0", 44, PaintballPalette.TextPrimary,
+            // Municion principal (numero grande)
+            _ammoText = PaintballUI.NewLabel("Ammo", _ammoRow, "0 / 0", 46, PaintballPalette.TextPrimary,
                 TextAlignmentOptions.Left, FontStyles.Bold);
             PaintballUI.Place(_ammoText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(0f, 0f), new Vector2(220f, 50f));
+                new Vector2(0f, 0f), new Vector2(240f, 56f));
 
             // Reserva / infinito
-            _reserveText = PaintballUI.NewLabel("Reserve", _ammoRow, "", 14, PaintballPalette.TextSecondary,
+            _reserveText = PaintballUI.NewLabel("Reserve", _ammoRow, "", 13, PaintballPalette.TextSecondary,
                 TextAlignmentOptions.Left);
             PaintballUI.Place(_reserveText.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f),
-                new Vector2(0f, 4f), new Vector2(220f, 18f));
+                new Vector2(0f, 20f), new Vector2(240f, 16f));
 
             // Icono infinito
             _infiniteIcon = PaintballUI.NewIcon("Infinite", _ammoRow, PaintballArt.Icon.Infinity,
-                PaintballPalette.ShieldGlow, 30f);
+                PaintballPalette.ShieldGlow, 32f);
             PaintballUI.Place(_infiniteIcon.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(0f, 4f), new Vector2(30f, 30f));
+                new Vector2(0f, 0f), new Vector2(32f, 32f));
             _infiniteIcon.gameObject.SetActive(false);
 
             _infiniteGlow = PaintballUI.NewImage("InfiniteGlow", _ammoRow, PaintballArt.SoftCircle,
                 PaintballPalette.Shield.WithAlpha(0.3f));
             PaintballUI.Place(_infiniteGlow.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(0f, 0f), new Vector2(40f, 40f));
+                new Vector2(-4f, 4f), new Vector2(44f, 44f));
             _infiniteGlow.gameObject.SetActive(false);
 
-            // Texto de estado
-            _statusText = PaintballUI.NewLabel("Status", _ammoRow, "LISTO", 12, PaintballPalette.TextMuted,
-                TextAlignmentOptions.Right, FontStyles.Bold);
-            PaintballUI.Place(_statusText.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(0f, 10f), new Vector2(140f, 18f));
-
-            // Track de munición
+            // Track de municion
             Image track = PaintballUI.NewImage("Track", _ammoRow, PaintballArt.Pill,
                 new Color(1f, 1f, 1f, 0.08f), true);
             PaintballUI.Place(track.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f),
-                new Vector2(0f, 4f), new Vector2(284f, 12f));
+                new Vector2(0f, 2f), new Vector2(304f, 12f));
 
             // Estela
             _ammoTrail = PaintballUI.NewImage("AmmoTrail", track.transform, PaintballArt.Pill,

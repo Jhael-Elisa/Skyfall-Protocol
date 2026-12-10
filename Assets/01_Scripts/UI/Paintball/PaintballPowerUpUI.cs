@@ -6,10 +6,10 @@ using UnityEngine.UI;
 namespace Skyfall.UI.PaintballHUD
 {
     /// <summary>
-    /// Indicador de mejoras activas (velocidad, fuego r�pido y escudo de pintura). Los tiempos
+    /// Indicador de mejoras activas (velocidad, fuego rapido y escudo de pintura). Los tiempos
     /// provienen de <see cref="PaintballShooter"/> y el escudo de <c>SurvivalStats</c>; no inventa
     /// duraciones. Se oculta solo cuando no hay ninguna mejora activa.
-    /// Redise�o visual AAA: 3 filas compactas, icono distintivo, barra de duraci�n, parpadeo al expirar.
+    /// Rediseno visual AAA: 3 filas compactas, icono distintivo, barra de duracion, parpadeo al expirar.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class PaintballPowerUpUI : MonoBehaviour
@@ -134,13 +134,13 @@ namespace Skyfall.UI.PaintballHUD
             // Speed Boost
             float speed = shooter.SpeedBoostRemaining;
             if (speed > 0.01f)
-                PaintRow(used++, "VELOCIDAD", "�1.45", speed, 8f, PaintballArt.Icon.Bolt,
+                PaintRow(used++, "VELOCIDAD", "x1.45", speed, 8f, PaintballArt.Icon.Bolt,
                     PaintballPalette.Cyan, PaintballPalette.CyanGlow);
 
             // Infinite Burst (Rapid Fire)
             float rapid = shooter.RapidFireRemaining;
             if (rapid > 0.01f)
-                PaintRow(used++, "FUEGO R�PIDO", "INFINITO", rapid, 8f, PaintballArt.Icon.Infinity,
+                PaintRow(used++, "FUEGO RAPIDO", "INFINITO", rapid, 8f, PaintballArt.Icon.Infinity,
                     PaintballPalette.Warning, PaintballPalette.WarningGlow);
 
             // Paint Shield

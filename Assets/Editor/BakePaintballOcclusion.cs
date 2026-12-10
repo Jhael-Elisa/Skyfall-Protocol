@@ -64,7 +64,7 @@ namespace Skyfall.Editor
             }
 
             // The terrain is permanent and blocks distant parts of the arena.
-            foreach (Terrain terrain in Object.FindObjectsByType<Terrain>(FindObjectsSortMode.None))
+            foreach (Terrain terrain in Object.FindObjectsByType<Terrain>(FindObjectsInactive.Exclude))
             {
                 if (terrain.gameObject.scene != scene) continue;
                 var flags = GameObjectUtility.GetStaticEditorFlags(terrain.gameObject);
@@ -72,7 +72,7 @@ namespace Skyfall.Editor
                     flags | StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic);
             }
 
-            foreach (Camera camera in Object.FindObjectsByType<Camera>(FindObjectsSortMode.None))
+            foreach (Camera camera in Object.FindObjectsByType<Camera>(FindObjectsInactive.Exclude))
             {
                 if (camera.gameObject.scene != scene) continue;
                 camera.useOcclusionCulling = true;

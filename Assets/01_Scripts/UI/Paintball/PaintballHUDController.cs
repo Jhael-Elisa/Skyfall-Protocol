@@ -380,23 +380,27 @@ namespace Skyfall.UI.PaintballHUD
             Vector2 max = new Vector2(area.xMax / screenSize.x, area.yMax / screenSize.y);
             SetSafeAnchors(safeHudRoot, min, max);
             SetSafeAnchors(safeOverlayRoot, min, max);
-            bool compact = area.width < area.height * 1.35f;
-            // On narrow screens, give the scoreboard its own row and stack abilities above the bottom row.
-            Vector2 reference = compact ? new Vector2(1160f, 1200f) : new Vector2(1920f, 1080f);
+
+            // Expand + 1920x1080 garantiza que el area util mida al menos 1920x1080 en
+            // cualquier aspecto: los paneles siempre caben y quedan dentro de la pantalla.
+            Vector2 reference = new Vector2(1920f, 1080f);
             PaintballUI.ApplyCanvasScale(hudCanvas, uiScale, max - min, reference);
             PaintballUI.ApplyCanvasScale(overlayCanvas, uiScale, max - min, reference);
+
             float element = PaintballHUDSettings.ElementScale;
-            float top = compact ? 32f + scoreboard.Root.sizeDelta.y * element : 16f;
-            PlacePanel(minimap.Root, new Vector2(0f, 1f), new Vector2(24f, -top));
-            PlacePanel(notifications.Root, Vector2.one, new Vector2(-24f, -top));
+            const float margin = 24f;
+            const float top = 16f;
+
+            scoreboard.Root.anchoredPosition = new Vector2(0f, -top);
+            PlacePanel(minimap.Root, new Vector2(0f, 1f), new Vector2(margin, -top));
+            PlacePanel(notifications.Root, Vector2.one, new Vector2(-margin, -top));
 
             float bottom = Context.IsTrainingScene ? 24f : 148f;
-            PlacePanel(health.Root, Vector2.zero, new Vector2(24f, bottom));
-            PlacePanel(weapon.Root, new Vector2(1f, 0f), new Vector2(-24f, bottom));
-            PlacePanel(grenades.Root, new Vector2(0.5f, 0f),
-                new Vector2(0f, bottom + (compact ? 16f + weapon.Root.sizeDelta.y * element : 0f)));
+            PlacePanel(health.Root, Vector2.zero, new Vector2(margin, bottom));
+            PlacePanel(weapon.Root, new Vector2(1f, 0f), new Vector2(-margin, bottom));
+            PlacePanel(grenades.Root, new Vector2(0.5f, 0f), new Vector2(0f, bottom));
             PlacePanel(powerUps.Root, Vector2.zero,
-                new Vector2(24f, bottom + 16f + health.Root.sizeDelta.y * element));
+                new Vector2(margin, bottom + 14f + health.Root.sizeDelta.y * element));
         }
 
         private static void PlacePanel(RectTransform panel, Vector2 anchor, Vector2 offset)

@@ -8,7 +8,7 @@ namespace Skyfall.UI.PaintballHUD
     /// <summary>
     /// Feed de avisos de combate (esquina superior izquierda): eliminaciones, muertes, dianas y
     /// mejoras recogidas. Se alimenta solo de eventos reales reenviados por el controlador.
-    /// Redise�o visual AAA: filas con acento lateral, animaci�n de entrada/salida, colores por tipo.
+    /// Rediseno visual AAA: filas con acento lateral, animacion de entrada/salida, colores por tipo.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class PaintballNotificationUI : MonoBehaviour
@@ -110,14 +110,14 @@ namespace Skyfall.UI.PaintballHUD
             if (Root != null) Root.gameObject.SetActive(visible);
         }
 
-        private void OnKill() => Post("ELIMINACI�N CONFIRMADA", PaintballPalette.WarningGlow);
+        private void OnKill() => Post("ELIMINACION CONFIRMADA", PaintballPalette.WarningGlow);
         private void OnDied() => Post("HAS SIDO ELIMINADO", PaintballPalette.DangerGlow);
         private void OnPowerUp(PaintPowerUpType type, float value) =>
-            Post("MEJORA � " + LabelFor(type), PaintballPowerUp.ColorFor(type));
+            Post("MEJORA - " + LabelFor(type), PaintballPowerUp.ColorFor(type));
 
-        /// <summary>Llamado por el controlador cuando cambia el marcador de dianas de pr�ctica.</summary>
+        /// <summary>Llamado por el controlador cuando cambia el marcador de dianas de practica.</summary>
         public void PostObjective(int total) =>
-            Post("DIANA ABATIDA � " + total.ToString("00"), PaintballPalette.CyanGlow);
+            Post("DIANA ABATIDA - " + total.ToString("00"), PaintballPalette.CyanGlow);
 
         public void Post(string message, Color color)
         {
@@ -148,7 +148,7 @@ namespace Skyfall.UI.PaintballHUD
             switch (type)
             {
                 case PaintPowerUpType.SpeedBoost: return "VELOCIDAD";
-                case PaintPowerUpType.RapidFire: return "FUEGO R�PIDO";
+                case PaintPowerUpType.RapidFire: return "FUEGO RAPIDO";
                 case PaintPowerUpType.GrenadePack: return "+2 GRANADAS";
                 case PaintPowerUpType.PaintShield: return "ESCUDO";
                 default: return type.ToString().ToUpperInvariant();
