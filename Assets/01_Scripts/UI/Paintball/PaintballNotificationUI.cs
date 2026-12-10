@@ -1,4 +1,4 @@
-using Skyfall.Paintball;
+﻿using Skyfall.Paintball;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -8,6 +8,7 @@ namespace Skyfall.UI.PaintballHUD
     /// <summary>
     /// Feed de avisos de combate (esquina superior izquierda): eliminaciones, muertes, dianas y
     /// mejoras recogidas. Se alimenta solo de eventos reales reenviados por el controlador.
+    /// Redise�o visual AAA: filas con acento lateral, animaci�n de entrada/salida, colores por tipo.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class PaintballNotificationUI : MonoBehaviour
@@ -37,7 +38,7 @@ namespace Skyfall.UI.PaintballHUD
             root.anchorMin = root.anchorMax = new Vector2(0f, 1f);
             root.pivot = new Vector2(0f, 1f);
             root.anchoredPosition = new Vector2(24f, -16f);
-            root.sizeDelta = new Vector2(360f, 244f);
+            root.sizeDelta = new Vector2(380f, 260f);
 
             var ui = root.gameObject.AddComponent<PaintballNotificationUI>();
             ui.Root = root;
@@ -56,20 +57,24 @@ namespace Skyfall.UI.PaintballHUD
                 var entry = new Entry();
                 RectTransform row = PaintballUI.NewRect("Row" + i, Root);
                 PaintballUI.Place(row, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                    new Vector2(0f, -i * 48f), new Vector2(360f, 42f));
+                    new Vector2(0f, -i * 52f), new Vector2(380f, 46f));
 
-                entry.Back = PaintballUI.NewImage("Back", row, PaintballArt.PanelDark, Color.white, true);
+                // Fondo con panel profesional
+                entry.Back = PaintballUI.NewImage("Back", row, PaintballArt.Panel(
+                    PaintballPalette.NavyBlack.WithAlpha(PaintballPalette.PanelAlphaOverlay),
+                    PaintballPalette.Metal.WithAlpha(PaintballPalette.BorderAlphaSubtle)), Color.white, true);
                 PaintballUI.Stretch(entry.Back.rectTransform);
 
-                entry.Accent = PaintballUI.NewImage("Accent", row, PaintballArt.WhitePixel,
-                    PaintballPalette.Cyan);
+                // Acento lateral coloreado
+                entry.Accent = PaintballUI.NewImage("Accent", row, PaintballArt.WhitePixel, PaintballPalette.Cyan);
                 PaintballUI.Place(entry.Accent.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
-                    Vector2.zero, new Vector2(4f, 34f));
+                    Vector2.zero, new Vector2(4f, 38f));
 
-                entry.Text = PaintballUI.NewLabel("Text", row, string.Empty, 15, Color.white,
+                // Texto
+                entry.Text = PaintballUI.NewLabel("Text", row, string.Empty, 15, PaintballPalette.TextPrimary,
                     TextAlignmentOptions.Left, FontStyles.Bold);
                 PaintballUI.Place(entry.Text.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
-                    new Vector2(16f, 0f), new Vector2(330f, 34f));
+                    new Vector2(18f, 0f), new Vector2(340f, 38f));
 
                 entry.Group = row.gameObject.AddComponent<CanvasGroup>();
                 entry.Group.blocksRaycasts = false;
@@ -105,14 +110,14 @@ namespace Skyfall.UI.PaintballHUD
             if (Root != null) Root.gameObject.SetActive(visible);
         }
 
-        private void OnKill() => Post("ELIMINACIÓN CONFIRMADA", PaintballPalette.Warning);
-        private void OnDied() => Post("HAS SIDO ELIMINADO", PaintballPalette.Danger);
+        private void OnKill() => Post("ELIMINACI�N CONFIRMADA", PaintballPalette.WarningGlow);
+        private void OnDied() => Post("HAS SIDO ELIMINADO", PaintballPalette.DangerGlow);
         private void OnPowerUp(PaintPowerUpType type, float value) =>
-            Post("MEJORA · " + LabelFor(type), PaintballPowerUp.ColorFor(type));
+            Post("MEJORA � " + LabelFor(type), PaintballPowerUp.ColorFor(type));
 
-        /// <summary>Llamado por el controlador cuando cambia el marcador de dianas de práctica.</summary>
+        /// <summary>Llamado por el controlador cuando cambia el marcador de dianas de pr�ctica.</summary>
         public void PostObjective(int total) =>
-            Post("DIANA ABATIDA · " + total.ToString("00"), PaintballPalette.Cyan);
+            Post("DIANA ABATIDA � " + total.ToString("00"), PaintballPalette.CyanGlow);
 
         public void Post(string message, Color color)
         {
@@ -129,7 +134,7 @@ namespace Skyfall.UI.PaintballHUD
 
             Entry first = _rows[0];
             first.Text.text = message;
-            first.Text.color = Color.white;
+            first.Text.color = PaintballPalette.TextPrimary;
             first.Accent.color = color;
             first.Timer = Life;
             first.Active = true;
@@ -143,7 +148,7 @@ namespace Skyfall.UI.PaintballHUD
             switch (type)
             {
                 case PaintPowerUpType.SpeedBoost: return "VELOCIDAD";
-                case PaintPowerUpType.RapidFire: return "FUEGO RÁPIDO";
+                case PaintPowerUpType.RapidFire: return "FUEGO R�PIDO";
                 case PaintPowerUpType.GrenadePack: return "+2 GRANADAS";
                 case PaintPowerUpType.PaintShield: return "ESCUDO";
                 default: return type.ToString().ToUpperInvariant();
@@ -170,17 +175,9 @@ namespace Skyfall.UI.PaintballHUD
 
                 float fade = entry.Timer < Fade ? entry.Timer / Fade : 1f;
                 entry.Group.alpha = fade;
-                if (i > 0)
-                {
-                    RectTransform rect = (RectTransform)entry.Group.transform;
-                    float target = 1f;
-                    rect.localScale = Vector3.one * PaintballUI.Damp(rect.localScale.x, target, 14f, dt);
-                }
-                else
-                {
-                    RectTransform rect = (RectTransform)entry.Group.transform;
-                    rect.localScale = Vector3.one * PaintballUI.Damp(rect.localScale.x, 1f, 14f, dt);
-                }
+                RectTransform rect = (RectTransform)entry.Group.transform;
+                float target = i == 0 ? 1f : 1f;
+                rect.localScale = Vector3.one * PaintballUI.Damp(rect.localScale.x, target, 14f, dt);
             }
         }
     }

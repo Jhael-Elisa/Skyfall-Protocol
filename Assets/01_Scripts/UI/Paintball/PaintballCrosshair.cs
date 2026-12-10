@@ -8,9 +8,10 @@ namespace Skyfall.UI.PaintballHUD
 {
     /// <summary>
     /// Mira central del HUD: cuatro segmentos cian con contorno sutil y punto opcional.
-    /// Se abre con la dispersi贸n real del arma, la carrera y el salto; se cierra al apuntar.
-    /// Confirma impactos y eliminaciones con animaciones propias y avisa cuando no hay munici贸n.
+    /// Se abre con la dispersi髇 real del arma, la carrera y el salto; se cierra al apuntar.
+    /// Confirma impactos y eliminaciones con animaciones propias y avisa cuando no hay munici髇.
     /// Solo se alimenta de datos reales de <see cref="PaintballShooter"/> y de los eventos del HUD.
+    /// Redise駉 visual AAA: segmentos c髇icos, glow sutil, animaciones suaves.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class PaintballCrosshair : MonoBehaviour
@@ -23,13 +24,15 @@ namespace Skyfall.UI.PaintballHUD
         private PaintballHUDController _hud;
         private CanvasGroup _group;
         private readonly Image[] _segments = new Image[4];
-        private readonly Image[] _outlines = new Image[4];
-        private readonly Image[] _tickImages = new Image[4];
+        private readonly Image[] _segmentGlows = new Image[4];
         private Image _dot;
         private CanvasGroup _hitGroup;
         private RectTransform _hitRoot;
+        private readonly Image[] _hitTicks = new Image[4];
         private CanvasGroup _killGroup;
         private RectTransform _killRoot;
+        private Image _killRing;
+        private Image _killDiamond;
 
         private float _size = 11f;
         private float _thickness = 3f;
@@ -66,18 +69,28 @@ namespace Skyfall.UI.PaintballHUD
             _group.blocksRaycasts = false;
             _group.interactable = false;
 
+            // Segmentos: 4 direcciones (arriba, abajo, izq, der) con forma c髇ica profesional
             for (int i = 0; i < 4; i++)
             {
-                _outlines[i] = PaintballUI.NewImage("Outline" + i, Root, PaintballArt.WhitePixel,
-                    new Color(1f, 1f, 1f, 0.28f));
+                // Glow externo sutil
+                _segmentGlows[i] = PaintballUI.NewImage("SegmentGlow" + i, Root, PaintballArt.WhitePixel,
+                    new Color(PaintballPalette.Cyan.r, PaintballPalette.Cyan.g, PaintballPalette.Cyan.b, 0.18f));
+                _segmentGlows[i].rectTransform.anchorMin = _segmentGlows[i].rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+                _segmentGlows[i].rectTransform.pivot = new Vector2(0.5f, 0.5f);
+
+                // Segmento principal (usa WhitePixel escalado; luego en ApplySettings se ajusta tama駉)
                 _segments[i] = PaintballUI.NewImage("Segment" + i, Root, PaintballArt.WhitePixel, _color);
+                _segments[i].rectTransform.anchorMin = _segments[i].rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+                _segments[i].rectTransform.pivot = new Vector2(0.5f, 0.5f);
             }
 
+            // Punto central
             _dot = PaintballUI.NewImage("Dot", Root, PaintballArt.Circle, Color.white);
             _dot.rectTransform.anchorMin = _dot.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
             _dot.rectTransform.pivot = new Vector2(0.5f, 0.5f);
             _dot.rectTransform.anchoredPosition = Vector2.zero;
 
+            // Hit marker: 4 ticks en forma de X
             _hitRoot = PaintballUI.NewRect("HitMarker", Root);
             _hitRoot.anchorMin = _hitRoot.anchorMax = new Vector2(0.5f, 0.5f);
             _hitRoot.pivot = new Vector2(0.5f, 0.5f);
@@ -91,29 +104,32 @@ namespace Skyfall.UI.PaintballHUD
                 Image tick = PaintballUI.NewImage("Tick" + i, _hitRoot, PaintballArt.WhitePixel, Color.white);
                 tick.rectTransform.anchorMin = tick.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
                 tick.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-                tick.rectTransform.sizeDelta = new Vector2(11f, 2f);
-                float x = i == 0 || i == 2 ? 9f : -9f;
-                float y = i < 2 ? 9f : -9f;
+                tick.rectTransform.sizeDelta = new Vector2(14f, 2.5f);
+                float x = i == 0 || i == 2 ? 11f : -11f;
+                float y = i < 2 ? 11f : -11f;
                 tick.rectTransform.anchoredPosition = new Vector2(x, y);
                 tick.rectTransform.localEulerAngles = new Vector3(0f, 0f, i % 2 == 0 ? 45f : -45f);
-                _tickImages[i] = tick;
+                _hitTicks[i] = tick;
             }
 
+            // Kill marker: anillo expansivo + diamante
             _killRoot = PaintballUI.NewRect("KillMarker", Root);
             _killRoot.anchorMin = _killRoot.anchorMax = new Vector2(0.5f, 0.5f);
             _killRoot.pivot = new Vector2(0.5f, 0.5f);
             _killRoot.anchoredPosition = Vector2.zero;
-            _killRoot.sizeDelta = new Vector2(120f, 120f);
+            _killRoot.sizeDelta = new Vector2(140f, 140f);
             _killGroup = _killRoot.gameObject.AddComponent<CanvasGroup>();
             _killGroup.blocksRaycasts = false;
             _killGroup.alpha = 0f;
-            Image ring = PaintballUI.NewImage("Ring", _killRoot, PaintballArt.Ring(0.055f), PaintballPalette.Warning);
-            PaintballUI.Stretch(ring.rectTransform);
-            Image diamond = PaintballUI.NewImage("Diamond", _killRoot, PaintballArt.GetIcon(PaintballArt.Icon.Diamond),
+
+            _killRing = PaintballUI.NewImage("Ring", _killRoot, PaintballArt.Ring(0.045f), PaintballPalette.Warning);
+            PaintballUI.Stretch(_killRing.rectTransform);
+
+            _killDiamond = PaintballUI.NewImage("Diamond", _killRoot, PaintballArt.GetIcon(PaintballArt.Icon.Diamond),
                 PaintballPalette.Warning);
-            diamond.rectTransform.anchorMin = diamond.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-            diamond.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            diamond.rectTransform.sizeDelta = new Vector2(26f, 26f);
+            _killDiamond.rectTransform.anchorMin = _killDiamond.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            _killDiamond.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            _killDiamond.rectTransform.sizeDelta = new Vector2(30f, 30f);
 
             ApplySettings();
         }
@@ -145,7 +161,7 @@ namespace Skyfall.UI.PaintballHUD
             if (Root != null) Root.gameObject.SetActive(visible);
         }
 
-        /// <summary>Relee la configuraci贸n de la mira (tama帽o, grosor, separaci贸n, color, opacidad, escala).</summary>
+        /// <summary>Relee la configuraci髇 de la mira (tama駉, grosor, separaci髇, color, opacidad, escala).</summary>
         public void ApplySettings()
         {
             _size = PaintballHUDSettings.CrosshairSize;
@@ -160,7 +176,8 @@ namespace Skyfall.UI.PaintballHUD
             if (_dot != null)
             {
                 _dot.gameObject.SetActive(_dotEnabled);
-                _dot.rectTransform.sizeDelta = Vector2.one * Mathf.Max(2.5f, _thickness * 1.15f);
+                float dotSize = Mathf.Max(2.5f, _thickness * 1.15f);
+                _dot.rectTransform.sizeDelta = Vector2.one * dotSize;
                 _dot.color = new Color(1f, 1f, 1f, _opacity);
             }
 
@@ -175,10 +192,11 @@ namespace Skyfall.UI.PaintballHUD
                 _segments[i].rectTransform.anchorMin = _segments[i].rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
                 _segments[i].rectTransform.pivot = new Vector2(0.5f, 0.5f);
 
-                _outlines[i].rectTransform.sizeDelta = segmentSize + new Vector2(2f, 2f);
-                _outlines[i].rectTransform.anchorMin = _outlines[i].rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-                _outlines[i].rectTransform.pivot = new Vector2(0.5f, 0.5f);
-                _outlines[i].color = new Color(1f, 1f, 1f, 0.28f * _opacity);
+                // Glow ligeramente mayor
+                _segmentGlows[i].rectTransform.sizeDelta = segmentSize + new Vector2(3f, 3f);
+                _segmentGlows[i].rectTransform.anchorMin = _segmentGlows[i].rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+                _segmentGlows[i].rectTransform.pivot = new Vector2(0.5f, 0.5f);
+                _segmentGlows[i].color = new Color(_color.r, _color.g, _color.b, 0.22f);
             }
 
             _gap = _gapSetting;
@@ -241,12 +259,12 @@ namespace Skyfall.UI.PaintballHUD
             if (_hitTimer > 0f)
             {
                 _hitTimer = Mathf.Max(0f, _hitTimer - dt);
-                tint = _hitPlayer ? Color.white : PaintballPalette.Shield;
+                tint = _hitPlayer ? Color.white : PaintballPalette.ShieldGlow;
             }
             if (_killTimer > 0f)
             {
                 _killTimer = Mathf.Max(0f, _killTimer - dt);
-                tint = PaintballPalette.Warning;
+                tint = PaintballPalette.WarningGlow;
             }
 
             float pulse = empty ? 0.55f + 0.45f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 7f)) : 1f;
@@ -257,7 +275,7 @@ namespace Skyfall.UI.PaintballHUD
                 if (_segments[i] == null) continue;
                 Color segmentColor = new Color(tint.r, tint.g, tint.b, alpha);
                 _segments[i].color = segmentColor;
-                _outlines[i].color = new Color(1f, 1f, 1f, 0.28f * alpha);
+                _segmentGlows[i].color = new Color(tint.r, tint.g, tint.b, alpha * 0.35f);
             }
             if (_dot != null)
                 _dot.color = new Color(tint.r, tint.g, tint.b, alpha);
@@ -267,19 +285,23 @@ namespace Skyfall.UI.PaintballHUD
 
         private void AnimateMarkers(float dt)
         {
+            // Hit marker: escala y rotaci髇 suave
             float hitAlpha = _hitTimer > 0f ? Mathf.Clamp01(_hitTimer / HitDuration) : 0f;
             _hitGroup.alpha = hitAlpha;
             float hitT = 1f - hitAlpha;
-            _hitRoot.localScale = Vector3.one * (1f + 0.25f * hitT);
-            _hitRoot.localEulerAngles = new Vector3(0f, 0f, hitT * 12f);
-            Color tickColor = _hitPlayer ? Color.white : PaintballPalette.Shield;
-            for (int i = 0; i < _tickImages.Length; i++)
-                if (_tickImages[i] != null) _tickImages[i].color = tickColor;
+            _hitRoot.localScale = Vector3.one * (1f + 0.3f * hitT);
+            _hitRoot.localEulerAngles = new Vector3(0f, 0f, hitT * 15f);
+            Color tickColor = _hitPlayer ? Color.white : PaintballPalette.ShieldGlow;
+            for (int i = 0; i < _hitTicks.Length; i++)
+                if (_hitTicks[i] != null) _hitTicks[i].color = tickColor;
 
+            // Kill marker: anillo expansivo + diamante
             float killAlpha = _killTimer > 0f ? Mathf.Clamp01(_killTimer / KillDuration) : 0f;
             _killGroup.alpha = killAlpha;
             float killT = 1f - killAlpha;
-            _killRoot.localScale = Vector3.one * (0.75f + killT * 1.15f);
+            _killRoot.localScale = Vector3.one * (0.7f + killT * 1.3f);
+            _killRing.color = new Color(PaintballPalette.WarningGlow.r, PaintballPalette.WarningGlow.g, PaintballPalette.WarningGlow.b, killAlpha);
+            _killDiamond.color = new Color(PaintballPalette.WarningGlow.r, PaintballPalette.WarningGlow.g, PaintballPalette.WarningGlow.b, killAlpha);
         }
 
         private void RefreshSegmentPositions()
@@ -291,8 +313,8 @@ namespace Skyfall.UI.PaintballHUD
             if (_segments[3] != null) _segments[3].rectTransform.anchoredPosition = new Vector2(offset, 0f);
             for (int i = 0; i < 4; i++)
             {
-                if (_outlines[i] != null && _segments[i] != null)
-                    _outlines[i].rectTransform.anchoredPosition = _segments[i].rectTransform.anchoredPosition;
+                if (_segmentGlows[i] != null && _segments[i] != null)
+                    _segmentGlows[i].rectTransform.anchoredPosition = _segments[i].rectTransform.anchoredPosition;
             }
         }
     }

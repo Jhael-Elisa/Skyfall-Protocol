@@ -1,4 +1,4 @@
-using Skyfall.Paintball;
+﻿using Skyfall.Paintball;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -6,8 +6,9 @@ using UnityEngine.UI;
 namespace Skyfall.UI.PaintballHUD
 {
     /// <summary>
-    /// Panel de granadas de pintura: cantidad real, progreso de regeneración y estado del lanzamiento.
+    /// Panel de granadas de pintura: cantidad real, progreso de regeneraci�n y estado del lanzamiento.
     /// Se coloca sobre el panel de arma o, en Valle, por encima del hotbar heredado.
+    /// Redise�o visual AAA: pips hexagonales, arco de regeneraci�n, animaci�n de lanzamiento.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class PaintballGrenadeUI : MonoBehaviour
@@ -18,7 +19,8 @@ namespace Skyfall.UI.PaintballHUD
         private CanvasGroup _group;
 
         private readonly Image[] _pips = new Image[6];
-        private Image _regenFill;
+        private readonly Image[] _pipGlows = new Image[6];
+        private Image _regenFill, _regenTrack;
         private TextMeshProUGUI _count, _label;
         private Image _accent, _icon;
         private RectTransform _row;
@@ -32,7 +34,7 @@ namespace Skyfall.UI.PaintballHUD
             root.anchorMin = root.anchorMax = new Vector2(1f, 0f);
             root.pivot = new Vector2(1f, 0f);
             root.anchoredPosition = new Vector2(-24f, 190f + lift);
-            root.sizeDelta = new Vector2(320f, 84f);
+            root.sizeDelta = new Vector2(320f, 90f);
 
             var ui = root.gameObject.AddComponent<PaintballGrenadeUI>();
             ui.Root = root;
@@ -46,47 +48,66 @@ namespace Skyfall.UI.PaintballHUD
             _group.blocksRaycasts = false;
             _group.interactable = false;
 
-            Image panel = PaintballUI.NewImage("Panel", Root, PaintballArt.PanelDark, Color.white, true);
+            // Panel principal
+            Image panel = PaintballUI.NewImage("Panel", Root, PaintballArt.Panel(
+                PaintballPalette.NavyBlack.WithAlpha(PaintballPalette.PanelAlphaBase),
+                PaintballPalette.Warning.WithAlpha(PaintballPalette.BorderAlpha)), Color.white, true);
             PaintballUI.Stretch(panel.rectTransform);
 
-            _accent = PaintballUI.NewImage("Accent", Root, PaintballArt.WhitePixel, PaintballPalette.Warning);
+            // Acento vertical naranja
+            _accent = PaintballUI.NewImage("Accent", Root, PaintballArt.WhitePixel, PaintballPalette.Warning.WithAlpha(PaintballPalette.AccentAlpha));
             PaintballUI.Place(_accent.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                Vector2.zero, new Vector2(4f, 56f));
+                Vector2.zero, new Vector2(4f, 62f));
 
-            _icon = PaintballUI.NewIcon("Icon", Root, PaintballArt.Icon.Grenade, PaintballPalette.Warning, 30f);
+            // Icono de granada
+            _icon = PaintballUI.NewIcon("Icon", Root, PaintballArt.Icon.Grenade, PaintballPalette.WarningGlow, 32f);
             PaintballUI.Place(_icon.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
-                new Vector2(16f, 8f), new Vector2(30f, 30f));
+                new Vector2(16f, 8f), new Vector2(32f, 32f));
 
             _label = PaintballUI.NewLabel("Label", Root, "GRANADAS", 12, PaintballPalette.TextMuted,
                 TextAlignmentOptions.Left, FontStyles.Bold);
             PaintballUI.Place(_label.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
                 new Vector2(56f, -12f), new Vector2(180f, 16f));
 
+            // Fila de pips hexagonales
             _row = PaintballUI.NewRect("Pips", Root);
             PaintballUI.Place(_row, new Vector2(0f, 0f), new Vector2(0f, 0f),
-                new Vector2(56f, 14f), new Vector2(180f, 22f));
+                new Vector2(56f, 14f), new Vector2(180f, 26f));
 
             for (int i = 0; i < _pips.Length; i++)
             {
-                _pips[i] = PaintballUI.NewImage("Pip" + i, _row, PaintballArt.Hexagon(), PaintballPalette.Warning);
+                // Glow detr�s
+                _pipGlows[i] = PaintballUI.NewImage("PipGlow" + i, _row, PaintballArt.Hexagon(true),
+                    PaintballPalette.Warning.WithAlpha(0.25f));
+                _pipGlows[i].rectTransform.anchorMin = _pipGlows[i].rectTransform.anchorMax = new Vector2(0f, 0.5f);
+                _pipGlows[i].rectTransform.pivot = new Vector2(0f, 0.5f);
+                _pipGlows[i].rectTransform.anchoredPosition = new Vector2(i * 30f, 0f);
+                _pipGlows[i].rectTransform.sizeDelta = new Vector2(28f, 28f);
+                _pipGlows[i].gameObject.SetActive(false);
+
+                // Pip principal
+                _pips[i] = PaintballUI.NewImage("Pip" + i, _row, PaintballArt.Hexagon(false),
+                    PaintballPalette.Warning);
                 _pips[i].rectTransform.anchorMin = _pips[i].rectTransform.anchorMax = new Vector2(0f, 0.5f);
                 _pips[i].rectTransform.pivot = new Vector2(0f, 0.5f);
-                _pips[i].rectTransform.anchoredPosition = new Vector2(i * 28f, 0f);
-                _pips[i].rectTransform.sizeDelta = new Vector2(22f, 22f);
+                _pips[i].rectTransform.anchoredPosition = new Vector2(i * 30f, 0f);
+                _pips[i].rectTransform.sizeDelta = new Vector2(24f, 24f);
             }
 
-            _count = PaintballUI.NewLabel("Count", Root, "0", 30, Color.white,
+            // Contador num�rico
+            _count = PaintballUI.NewLabel("Count", Root, "0", 32, PaintballPalette.TextPrimary,
                 TextAlignmentOptions.Right, FontStyles.Bold);
             PaintballUI.Place(_count.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                new Vector2(-24f, 6f), new Vector2(70f, 40f));
+                new Vector2(-24f, 6f), new Vector2(70f, 42f));
 
-            Image track = PaintballUI.NewImage("RegenTrack", Root, PaintballArt.Pill,
+            // Track de regeneraci�n
+            _regenTrack = PaintballUI.NewImage("RegenTrack", Root, PaintballArt.Pill,
                 new Color(1f, 1f, 1f, 0.08f), true);
-            PaintballUI.Place(track.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f),
-                new Vector2(56f, 5f), new Vector2(240f, 4f));
+            PaintballUI.Place(_regenTrack.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f),
+                new Vector2(56f, 5f), new Vector2(240f, 6f));
 
-            _regenFill = PaintballUI.NewImage("RegenFill", track.transform, PaintballArt.Pill,
-                PaintballPalette.Shield, true);
+            _regenFill = PaintballUI.NewImage("RegenFill", _regenTrack.transform, PaintballArt.Pill,
+                PaintballPalette.ShieldGlow, true);
             PaintballUI.Stretch(_regenFill.rectTransform, 0.6f);
             _regenFill.type = Image.Type.Filled;
             _regenFill.fillMethod = Image.FillMethod.Horizontal;
@@ -137,26 +158,30 @@ namespace Skyfall.UI.PaintballHUD
             }
 
             _count.text = count + " / " + max;
-            _count.color = count > 0 ? Color.white : PaintballPalette.TextMuted;
+            _count.color = count > 0 ? PaintballPalette.TextPrimary : PaintballPalette.TextMuted;
 
             bool hasAny = count > 0;
-            if (_accent != null) _accent.color = hasAny ? PaintballPalette.Warning : PaintballPalette.TextMuted;
-            if (_icon != null) _icon.color = hasAny ? PaintballPalette.Warning : PaintballPalette.TextMuted;
+            if (_accent != null) _accent.color = hasAny ? PaintballPalette.Warning.WithAlpha(PaintballPalette.AccentAlpha) : PaintballPalette.TextMuted.WithAlpha(PaintballPalette.AccentAlpha);
+            if (_icon != null) _icon.color = hasAny ? PaintballPalette.WarningGlow : PaintballPalette.TextMuted;
 
             for (int i = 0; i < _pips.Length; i++)
             {
                 bool active = i < max;
                 _pips[i].gameObject.SetActive(active);
+                _pipGlows[i].gameObject.SetActive(active);
                 if (!active) continue;
                 bool filled = i < count;
                 _pips[i].color = filled
-                    ? PaintballPalette.Warning
-                    : new Color(1f, 1f, 1f, 0.16f);
+                    ? PaintballPalette.WarningGlow
+                    : new Color(1f, 1f, 1f, 0.12f);
+                _pipGlows[i].color = filled
+                    ? PaintballPalette.Warning.WithAlpha(0.35f)
+                    : new Color(1f, 1f, 1f, 0f);
             }
 
             bool regenerating = count < max && shooter.GrenadeRegenProgress01 < 1f;
             _regenFill.fillAmount = count >= max ? 1f : shooter.GrenadeRegenProgress01;
-            _regenFill.color = regenerating ? PaintballPalette.Shield : new Color(1f, 1f, 1f, 0.15f);
+            _regenFill.color = regenerating ? PaintballPalette.ShieldGlow : new Color(1f, 1f, 1f, 0.12f);
 
             _punch = Mathf.Max(0f, _punch - dt / 0.26f);
             float scale = PaintballUI.Punch(1f - _punch, 0.12f);

@@ -1,4 +1,4 @@
-using Skyfall.Paintball;
+﻿using Skyfall.Paintball;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -6,9 +6,10 @@ using UnityEngine.UI;
 namespace Skyfall.UI.PaintballHUD
 {
     /// <summary>
-    /// Indicador de mejoras activas (velocidad, fuego rápido y escudo de pintura). Los tiempos
+    /// Indicador de mejoras activas (velocidad, fuego r�pido y escudo de pintura). Los tiempos
     /// provienen de <see cref="PaintballShooter"/> y el escudo de <c>SurvivalStats</c>; no inventa
     /// duraciones. Se oculta solo cuando no hay ninguna mejora activa.
+    /// Redise�o visual AAA: 3 filas compactas, icono distintivo, barra de duraci�n, parpadeo al expirar.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class PaintballPowerUpUI : MonoBehaviour
@@ -19,10 +20,12 @@ namespace Skyfall.UI.PaintballHUD
         {
             public RectTransform Root;
             public Image Icon;
+            public Image IconGlow;
             public TextMeshProUGUI Label;
             public TextMeshProUGUI Time;
             public Image Fill;
             public Image Track;
+            public CanvasGroup Group;
         }
 
         private const int RowCount = 3;
@@ -38,7 +41,7 @@ namespace Skyfall.UI.PaintballHUD
             root.anchorMin = root.anchorMax = new Vector2(0f, 0f);
             root.pivot = new Vector2(0f, 0f);
             root.anchoredPosition = new Vector2(24f, 342f);
-            root.sizeDelta = new Vector2(300f, 118f);
+            root.sizeDelta = new Vector2(320f, 126f);
 
             var ui = root.gameObject.AddComponent<PaintballPowerUpUI>();
             ui.Root = root;
@@ -58,34 +61,47 @@ namespace Skyfall.UI.PaintballHUD
                 var row = new Row();
                 row.Root = PaintballUI.NewRect("Row" + i, Root);
                 PaintballUI.Place(row.Root, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                    new Vector2(0f, -i * 38f), new Vector2(300f, 34f));
+                    new Vector2(0f, -i * 40f), new Vector2(320f, 36f));
 
-                Image back = PaintballUI.NewImage("Back", row.Root, PaintballArt.PanelDark, Color.white, true);
+                // Fondo de la fila
+                Image back = PaintballUI.NewImage("Back", row.Root, PaintballArt.Panel(
+                    PaintballPalette.NavyBlackElevated.WithAlpha(0.85f),
+                    PaintballPalette.Metal.WithAlpha(PaintballPalette.BorderAlphaSubtle)), Color.white, true);
                 PaintballUI.Stretch(back.rectTransform);
 
+                row.Group = row.Root.gameObject.AddComponent<CanvasGroup>();
+                row.Group.blocksRaycasts = false;
+                row.Group.interactable = false;
+
+                // Icono con glow
+                row.IconGlow = PaintballUI.NewImage("IconGlow", row.Root, PaintballArt.SoftCircle,
+                    PaintballPalette.Cyan.WithAlpha(0.3f));
+                PaintballUI.Place(row.IconGlow.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
+                    new Vector2(12f, 0f), new Vector2(30f, 30f));
+
                 row.Icon = PaintballUI.NewIcon("Icon", row.Root, PaintballArt.Icon.Bolt,
-                    PaintballPalette.Shield, 22f);
+                    PaintballPalette.CyanGlow, 24f);
                 PaintballUI.Place(row.Icon.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
-                    new Vector2(10f, 0f), new Vector2(22f, 22f));
+                    new Vector2(12f, 0f), new Vector2(24f, 24f));
 
                 row.Label = PaintballUI.NewLabel("Label", row.Root, "VELOCIDAD", 13, Color.white,
                     TextAlignmentOptions.Left, FontStyles.Bold);
                 PaintballUI.Place(row.Label.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
-                    new Vector2(40f, 0f), new Vector2(170f, 20f));
+                    new Vector2(48f, 0f), new Vector2(170f, 20f));
 
-                row.Time = PaintballUI.NewLabel("Time", row.Root, "8.0s", 13, PaintballPalette.Shield,
+                row.Time = PaintballUI.NewLabel("Time", row.Root, "8.0s", 13, PaintballPalette.CyanGlow,
                     TextAlignmentOptions.Right, FontStyles.Bold);
                 PaintballUI.Place(row.Time.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
                     new Vector2(-12f, 0f), new Vector2(80f, 20f));
 
                 row.Track = PaintballUI.NewImage("Track", row.Root, PaintballArt.Pill,
-                    new Color(1f, 1f, 1f, 0.10f), true);
+                    new Color(1f, 1f, 1f, 0.08f), true);
                 PaintballUI.Place(row.Track.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f),
-                    new Vector2(40f, 4f), new Vector2(248f, 4f));
+                    new Vector2(48f, 4f), new Vector2(260f, 6f));
 
                 row.Fill = PaintballUI.NewImage("Fill", row.Track.transform, PaintballArt.Pill,
-                    PaintballPalette.Shield, true);
-                PaintballUI.Stretch(row.Fill.rectTransform, 0.4f);
+                    PaintballPalette.CyanGlow, true);
+                PaintballUI.Stretch(row.Fill.rectTransform, 0.5f);
                 row.Fill.type = Image.Type.Filled;
                 row.Fill.fillMethod = Image.FillMethod.Horizontal;
                 row.Fill.fillOrigin = (int)Image.OriginHorizontal.Left;
@@ -115,22 +131,25 @@ namespace Skyfall.UI.PaintballHUD
 
             int used = 0;
 
+            // Speed Boost
             float speed = shooter.SpeedBoostRemaining;
             if (speed > 0.01f)
-                PaintRow(used++, "VELOCIDAD", "×1.45", speed, 8f, PaintballArt.Icon.Bolt,
-                    PaintballPalette.Cyan);
+                PaintRow(used++, "VELOCIDAD", "�1.45", speed, 8f, PaintballArt.Icon.Bolt,
+                    PaintballPalette.Cyan, PaintballPalette.CyanGlow);
 
+            // Infinite Burst (Rapid Fire)
             float rapid = shooter.RapidFireRemaining;
             if (rapid > 0.01f)
-                PaintRow(used++, "FUEGO RÁPIDO", "INFINITO", rapid, 8f, PaintballArt.Icon.Infinity,
-                    PaintballPalette.Warning);
+                PaintRow(used++, "FUEGO R�PIDO", "INFINITO", rapid, 8f, PaintballArt.Icon.Infinity,
+                    PaintballPalette.Warning, PaintballPalette.WarningGlow);
 
+            // Paint Shield
             float shield = stats != null ? stats.Shield : 0f;
             if (shield > 0.05f)
             {
                 float shieldMax = stats != null ? Mathf.Max(1f, stats.MaxShield) : 50f;
                 PaintRow(used++, "ESCUDO", Mathf.CeilToInt(shield).ToString(), shield, shieldMax,
-                    PaintballArt.Icon.Shield, PaintballPalette.Shield);
+                    PaintballArt.Icon.Shield, PaintballPalette.Shield, PaintballPalette.ShieldGlow);
             }
 
             for (int i = used; i < RowCount; i++)
@@ -142,7 +161,7 @@ namespace Skyfall.UI.PaintballHUD
         }
 
         private void PaintRow(int index, string label, string suffix, float value, float max,
-            PaintballArt.Icon icon, Color color)
+            PaintballArt.Icon icon, Color color, Color glowColor)
         {
             if (index >= RowCount) return;
             Row row = _rows[index];
@@ -150,12 +169,25 @@ namespace Skyfall.UI.PaintballHUD
 
             row.Icon.sprite = PaintballArt.GetIcon(icon);
             row.Icon.color = color;
+            row.IconGlow.color = glowColor.WithAlpha(0.3f);
             row.Label.text = label;
             row.Label.color = color;
             row.Time.text = suffix;
             row.Time.color = color;
             row.Fill.color = color;
-            row.Fill.fillAmount = Mathf.Clamp01(value / Mathf.Max(0.01f, max));
+
+            float fill01 = Mathf.Clamp01(value / Mathf.Max(0.01f, max));
+            row.Fill.fillAmount = fill01;
+
+            // Parpadeo cuando quedan menos de 2 segundos
+            if (value < 2f && value > 0f)
+            {
+                float blink = 0.5f + 0.5f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 8f));
+                row.Fill.color = Color.Lerp(color, Color.white, blink * 0.4f);
+                row.Time.color = Color.Lerp(color, Color.white, blink * 0.4f);
+                row.Icon.color = Color.Lerp(color, Color.white, blink * 0.4f);
+            }
         }
     }
 }
+

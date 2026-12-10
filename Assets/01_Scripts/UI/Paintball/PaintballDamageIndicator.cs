@@ -8,8 +8,9 @@ using UnityEngine.UI;
 namespace Skyfall.UI.PaintballHUD
 {
     /// <summary>
-    /// Indicadores de daÃ±o direccional: arcos alrededor de la mira orientados hacia el atacante real
-    /// (posiciÃ³n del <see cref="OnlinePlayer"/>) y una viÃ±eta roja para daÃ±o sin direcciÃ³n conocida.
+    /// Indicadores de daño direccional: arcos alrededor de la mira orientados hacia el atacante real
+    /// (posición del <see cref="OnlinePlayer"/>) y una viñeta roja para daño sin dirección conocida.
+    /// Rediseño visual AAA: arcos más delgados y elegantes, viñeta suave, animación de entrada/salida.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class PaintballDamageIndicator : MonoBehaviour
@@ -50,10 +51,12 @@ namespace Skyfall.UI.PaintballHUD
             group.blocksRaycasts = false;
             group.interactable = false;
 
+            // Viñeta de bordes suave
             _vignette = PaintballUI.NewImage("Vignette", Root, PaintballArt.EdgeVignette,
-                new Color(1f, 0.25f, 0.25f, 0f));
+                new Color(PaintballPalette.DangerGlow.r, PaintballPalette.DangerGlow.g, PaintballPalette.DangerGlow.b, 0f));
             PaintballUI.Stretch(_vignette.rectTransform);
 
+            // Arcos direccionales
             for (int i = 0; i < MaxArcs; i++)
             {
                 var arc = new Arc();
@@ -61,10 +64,10 @@ namespace Skyfall.UI.PaintballHUD
                 arc.Rect.anchorMin = arc.Rect.anchorMax = new Vector2(0.5f, 0.5f);
                 arc.Rect.pivot = new Vector2(0.5f, 0.5f);
                 arc.Rect.anchoredPosition = Vector2.zero;
-                arc.Rect.sizeDelta = new Vector2(360f, 360f);
+                arc.Rect.sizeDelta = new Vector2(380f, 380f);
 
                 arc.Image = PaintballUI.NewImage("Image", arc.Rect, PaintballArt.DamageArc,
-                    PaintballPalette.Danger);
+                    PaintballPalette.DangerGlow);
                 PaintballUI.Stretch(arc.Image.rectTransform);
 
                 arc.Group = arc.Rect.gameObject.AddComponent<CanvasGroup>();
@@ -130,7 +133,7 @@ namespace Skyfall.UI.PaintballHUD
             }
             if (source == null)
             {
-                // Sin posiciÃ³n del atacante (p. ej. daÃ±o ambiental): se usa un Ã¡ngulo neutro.
+                // Sin posición del atacante (p. ej. daño ambiental): se usa un ángulo neutro.
                 _flash = Mathf.Max(_flash, 0.5f);
                 return 0f;
             }
@@ -150,7 +153,7 @@ namespace Skyfall.UI.PaintballHUD
             if (dt <= 0f) return;
 
             _flash = Mathf.Max(0f, _flash - dt * 1.8f);
-            _vignette.color = new Color(1f, 0.25f, 0.25f, _flash * 0.55f);
+            _vignette.color = new Color(PaintballPalette.DangerGlow.r, PaintballPalette.DangerGlow.g, PaintballPalette.DangerGlow.b, _flash * 0.45f);
 
             for (int i = 0; i < MaxArcs; i++)
             {
@@ -167,9 +170,12 @@ namespace Skyfall.UI.PaintballHUD
 
                 float t = Mathf.Clamp01(arc.Timer / Life);
                 arc.Group.alpha = t;
-                float scale = Mathf.Lerp(1.12f, 1f, t);
+                float scale = Mathf.Lerp(1.1f, 1f, t);
                 arc.Rect.localScale = Vector3.one * scale;
-                arc.Image.color = Color.Lerp(new Color(1f, 0.55f, 0.35f), PaintballPalette.Danger, t);
+                // Transición de color: naranja -> rojo
+                arc.Image.color = Color.Lerp(
+                    new Color(PaintballPalette.WarningGlow.r, PaintballPalette.WarningGlow.g, PaintballPalette.WarningGlow.b, t),
+                    new Color(PaintballPalette.DangerGlow.r, PaintballPalette.DangerGlow.g, PaintballPalette.DangerGlow.b, t), t);
             }
         }
     }

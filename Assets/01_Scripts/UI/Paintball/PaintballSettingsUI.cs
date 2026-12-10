@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using Skyfall.Core;
 using TMPro;
 using UnityEngine;
@@ -8,9 +8,10 @@ using UnityEngine.UI;
 namespace Skyfall.UI.PaintballHUD
 {
     /// <summary>
-    /// Menú de ajustes del HUD (F10): mira, escalas, minimapa y visibilidad de paneles. Todos los
+    /// Men� de ajustes del HUD (F10): mira, escalas, minimapa y visibilidad de paneles. Todos los
     /// controles escriben en <see cref="PaintballHUDSettings"/>, que persiste en PlayerPrefs y
-    /// notifica al controlador. El panel bloquea la entrada de juego mientras está abierto.
+    /// notifica al controlador. El panel bloquea la entrada de juego mientras est� abierto.
+    /// Redise�o visual AAA: panel modal, sliders estilizados, toggles, botones, swatch de color.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class PaintballSettingsUI : MonoBehaviour
@@ -37,7 +38,7 @@ namespace Skyfall.UI.PaintballHUD
 
         private static readonly string[] VisibilityLabels =
         {
-            "MARCADOR", "MINIMAPA", "AVISOS", "DAÑO", "MEJORAS", "GRANADAS"
+            "MARCADOR", "MINIMAPA", "AVISOS", "DA�O", "MEJORAS", "GRANADAS"
         };
 
         public static PaintballSettingsUI Build(Transform parent)
@@ -58,7 +59,7 @@ namespace Skyfall.UI.PaintballHUD
             _group.blocksRaycasts = false;
 
             Image backdrop = PaintballUI.NewImage("Backdrop", Root, PaintballArt.WhitePixel,
-                new Color(0.03f, 0.05f, 0.07f, 0.86f));
+                PaintballPalette.NavyBlackDeep.WithAlpha(0.88f));
             PaintballUI.Stretch(backdrop.rectTransform);
             backdrop.raycastTarget = true;
 
@@ -68,24 +69,26 @@ namespace Skyfall.UI.PaintballHUD
             _panel.anchoredPosition = Vector2.zero;
             _panel.sizeDelta = new Vector2(860f, 720f);
 
-            Image panel = PaintballUI.NewImage("PanelBg", _panel, PaintballArt.PanelDark, Color.white, true);
+            Image panel = PaintballUI.NewImage("PanelBg", _panel, PaintballArt.Panel(
+                PaintballPalette.NavyBlack.WithAlpha(PaintballPalette.PanelAlphaBase),
+                PaintballPalette.Cyan.WithAlpha(PaintballPalette.BorderAlpha)), Color.white, true);
             PaintballUI.Stretch(panel.rectTransform);
 
-            Image stripe = PaintballUI.NewImage("Stripe", _panel, PaintballArt.WhitePixel, PaintballPalette.Cyan);
+            Image stripe = PaintballUI.NewImage("Stripe", _panel, PaintballArt.WhitePixel, PaintballPalette.CyanGlow);
             PaintballUI.Place(stripe.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
                 Vector2.zero, new Vector2(860f, 4f));
 
             TextMeshProUGUI title = PaintballUI.NewLabel("Title", _panel, "AJUSTES DEL HUD", 32,
-                Color.white, TextAlignmentOptions.Left, FontStyles.Bold);
+                PaintballPalette.TextPrimary, TextAlignmentOptions.Left, FontStyles.Bold);
             PaintballUI.Place(title.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
                 new Vector2(32f, -24f), new Vector2(500f, 40f));
 
-            TextMeshProUGUI hint = PaintballUI.NewLabel("Hint", _panel, "[F10] CERRAR · [ESC] CERRAR", 12,
+            TextMeshProUGUI hint = PaintballUI.NewLabel("Hint", _panel, "[F10] CERRAR � [ESC] CERRAR", 12,
                 PaintballPalette.TextMuted, TextAlignmentOptions.Right, FontStyles.Bold);
             PaintballUI.Place(hint.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f),
                 new Vector2(-88f, -34f), new Vector2(300f, 20f));
 
-            Button close = PaintballUI.NewButton(_panel, "Close", "✕", PaintballPalette.Danger,
+            Button close = PaintballUI.NewButton(_panel, "Close", "?", PaintballPalette.Danger,
                 new Vector2(44f, 40f), Close, 22f);
             PaintballUI.Place((RectTransform)close.transform, new Vector2(1f, 1f), new Vector2(1f, 1f),
                 new Vector2(-28f, -22f), new Vector2(44f, 40f));
@@ -97,12 +100,12 @@ namespace Skyfall.UI.PaintballHUD
 
             AddSection(left, "MIRA", 0f);
 
-            _sizeSlider = AddSlider(left, "Tamaño", 4f, 30f, PaintballHUDSettings.CrosshairSize,
+            _sizeSlider = AddSlider(left, "Tama�o", 4f, 30f, PaintballHUDSettings.CrosshairSize,
                 PaintballPalette.Cyan, 30f, v => PaintballHUDSettings.CrosshairSize = v, out _sizeValue, "0.0");
             _thicknessSlider = AddSlider(left, "Grosor", 1f, 8f, PaintballHUDSettings.CrosshairThickness,
                 PaintballPalette.Cyan, 98f, v => PaintballHUDSettings.CrosshairThickness = v,
                 out _thicknessValue, "0.0");
-            _gapSlider = AddSlider(left, "Separación", 0f, 30f, PaintballHUDSettings.CrosshairGap,
+            _gapSlider = AddSlider(left, "Separaci�n", 0f, 30f, PaintballHUDSettings.CrosshairGap,
                 PaintballPalette.Cyan, 166f, v => PaintballHUDSettings.CrosshairGap = v, out _gapValue, "0.0");
             _opacitySlider = AddSlider(left, "Opacidad", 0.2f, 1f, PaintballHUDSettings.CrosshairOpacity,
                 PaintballPalette.Cyan, 234f, v => PaintballHUDSettings.CrosshairOpacity = v,
@@ -194,7 +197,7 @@ namespace Skyfall.UI.PaintballHUD
         private static void AddSection(Transform parent, string title, float y)
         {
             TextMeshProUGUI label = PaintballUI.NewLabel("Section", parent, title, 15,
-                PaintballPalette.Cyan, TextAlignmentOptions.Left, FontStyles.Bold);
+                PaintballPalette.CyanGlow, TextAlignmentOptions.Left, FontStyles.Bold);
             PaintballUI.Place(label.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
                 new Vector2(0f, y), new Vector2(340f, 20f));
         }
@@ -211,7 +214,7 @@ namespace Skyfall.UI.PaintballHUD
             PaintballUI.Place(text.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
                 Vector2.zero, new Vector2(240f, 20f));
 
-            value = PaintballUI.NewLabel("Value", row, string.Empty, 13, Color.white,
+            value = PaintballUI.NewLabel("Value", row, string.Empty, 13, PaintballPalette.TextPrimary,
                 TextAlignmentOptions.Right, FontStyles.Bold);
             PaintballUI.Place(value.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f),
                 new Vector2(-64f, 0f), new Vector2(90f, 20f));
@@ -231,11 +234,12 @@ namespace Skyfall.UI.PaintballHUD
             PaintballUI.Place(text.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
                 Vector2.zero, new Vector2(240f, 20f));
 
-            valueLabel = PaintballUI.NewLabel("Value", row, Format(value, min, max, format), 13, Color.white,
+            valueLabel = PaintballUI.NewLabel("Value", row, Format(value, min, max, format), 13, PaintballPalette.TextPrimary,
                 TextAlignmentOptions.Right, FontStyles.Bold);
             PaintballUI.Place(valueLabel.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f),
                 Vector2.zero, new Vector2(90f, 20f));
 
+            // Capturar valueLabel en una variable local para evitar CS1628
             var valueLabelRef = valueLabel;
 
             Slider slider = PaintballUI.NewSlider(row, "Slider", min, max, value, accent,

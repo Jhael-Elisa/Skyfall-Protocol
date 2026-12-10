@@ -1,4 +1,4 @@
-using Skyfall.Paintball;
+﻿using Skyfall.Paintball;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -8,6 +8,7 @@ namespace Skyfall.UI.PaintballHUD
     /// <summary>
     /// Panel de arma (esquina inferior derecha): color de pintura activo, munición real del hopper,
     /// recarga en curso, munición infinita temporal y aviso de hopper vacío. No altera el arma.
+    /// Rediseño visual AAA: números grandes, swatch de color, barra de recarga, estado infinito.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class PaintballWeaponUI : MonoBehaviour
@@ -17,10 +18,10 @@ namespace Skyfall.UI.PaintballHUD
         private PaintballHUDController _hud;
         private CanvasGroup _group;
 
-        private Image _swatch, _accent, _ammoFill;
-        private TextMeshProUGUI _colorName, _ammoText, _statusText;
+        private Image _swatch, _accent, _ammoFill, _ammoTrail;
+        private TextMeshProUGUI _colorName, _ammoText, _statusText, _reserveText;
         private RectTransform _ammoRow;
-        private Image _infiniteIcon;
+        private Image _infiniteIcon, _infiniteGlow;
 
         private int _lastAmmo = -1;
         private string _lastColor = string.Empty;
@@ -33,7 +34,7 @@ namespace Skyfall.UI.PaintballHUD
             root.anchorMin = root.anchorMax = new Vector2(1f, 0f);
             root.pivot = new Vector2(1f, 0f);
             root.anchoredPosition = new Vector2(-24f, 24f);
-            root.sizeDelta = new Vector2(320f, 142f);
+            root.sizeDelta = new Vector2(320f, 150f);
 
             var weapon = root.gameObject.AddComponent<PaintballWeaponUI>();
             weapon.Root = root;
@@ -47,47 +48,79 @@ namespace Skyfall.UI.PaintballHUD
             _group.blocksRaycasts = false;
             _group.interactable = false;
 
-            Image panel = PaintballUI.NewImage("Panel", Root, PaintballArt.PanelDark, Color.white, true);
+            // Panel principal
+            Image panel = PaintballUI.NewImage("Panel", Root, PaintballArt.Panel(
+                PaintballPalette.NavyBlack.WithAlpha(PaintballPalette.PanelAlphaBase),
+                PaintballPalette.Cyan.WithAlpha(PaintballPalette.BorderAlpha)), Color.white, true);
             PaintballUI.Stretch(panel.rectTransform);
 
-            _accent = PaintballUI.NewImage("Accent", Root, PaintballArt.WhitePixel, PaintballPalette.Cyan);
+            // Acento vertical con color de pintura
+            _accent = PaintballUI.NewImage("Accent", Root, PaintballArt.WhitePixel, PaintballPalette.Cyan.WithAlpha(PaintballPalette.AccentAlpha));
             PaintballUI.Place(_accent.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                Vector2.zero, new Vector2(4f, 112f));
+                Vector2.zero, new Vector2(4f, 118f));
 
+            // Swatch de color de pintura
             _swatch = PaintballUI.NewImage("Swatch", Root, PaintballArt.Circle, PaintballPalette.Cyan);
             PaintballUI.Place(_swatch.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(18f, -16f), new Vector2(26f, 26f));
+                new Vector2(18f, -16f), new Vector2(28f, 28f));
 
-            _colorName = PaintballUI.NewLabel("ColorName", Root, "CIAN", 14, PaintballPalette.Cyan,
+            // Nombre del color
+            _colorName = PaintballUI.NewLabel("ColorName", Root, "CIAN", 14, PaintballPalette.CyanGlow,
                 TextAlignmentOptions.Left, FontStyles.Bold);
             PaintballUI.Place(_colorName.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
                 new Vector2(52f, -16f), new Vector2(180f, 24f));
 
+            // Fila de munición
             _ammoRow = PaintballUI.NewRect("AmmoRow", Root);
             PaintballUI.Place(_ammoRow, new Vector2(0f, 0f), new Vector2(0f, 0f),
-                new Vector2(18f, 20f), new Vector2(284f, 74f));
+                new Vector2(18f, 20f), new Vector2(284f, 84f));
 
-            _ammoText = PaintballUI.NewLabel("Ammo", _ammoRow, "0 / 0", 40, Color.white,
+            // Munición principal (número grande)
+            _ammoText = PaintballUI.NewLabel("Ammo", _ammoRow, "0 / 0", 44, PaintballPalette.TextPrimary,
                 TextAlignmentOptions.Left, FontStyles.Bold);
             PaintballUI.Place(_ammoText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(0f, 0f), new Vector2(220f, 46f));
+                new Vector2(0f, 0f), new Vector2(220f, 50f));
 
+            // Reserva / infinito
+            _reserveText = PaintballUI.NewLabel("Reserve", _ammoRow, "", 14, PaintballPalette.TextSecondary,
+                TextAlignmentOptions.Left);
+            PaintballUI.Place(_reserveText.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f),
+                new Vector2(0f, 4f), new Vector2(220f, 18f));
+
+            // Icono infinito
             _infiniteIcon = PaintballUI.NewIcon("Infinite", _ammoRow, PaintballArt.Icon.Infinity,
-                PaintballPalette.Shield, 28f);
+                PaintballPalette.ShieldGlow, 30f);
             PaintballUI.Place(_infiniteIcon.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(0f, 4f), new Vector2(28f, 28f));
+                new Vector2(0f, 4f), new Vector2(30f, 30f));
             _infiniteIcon.gameObject.SetActive(false);
 
+            _infiniteGlow = PaintballUI.NewImage("InfiniteGlow", _ammoRow, PaintballArt.SoftCircle,
+                PaintballPalette.Shield.WithAlpha(0.3f));
+            PaintballUI.Place(_infiniteGlow.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(0f, 0f), new Vector2(40f, 40f));
+            _infiniteGlow.gameObject.SetActive(false);
+
+            // Texto de estado
             _statusText = PaintballUI.NewLabel("Status", _ammoRow, "LISTO", 12, PaintballPalette.TextMuted,
                 TextAlignmentOptions.Right, FontStyles.Bold);
             PaintballUI.Place(_statusText.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f),
                 new Vector2(0f, 10f), new Vector2(140f, 18f));
 
+            // Track de munición
             Image track = PaintballUI.NewImage("Track", _ammoRow, PaintballArt.Pill,
-                new Color(1f, 1f, 1f, 0.10f), true);
+                new Color(1f, 1f, 1f, 0.08f), true);
             PaintballUI.Place(track.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f),
-                new Vector2(0f, 4f), new Vector2(284f, 10f));
+                new Vector2(0f, 4f), new Vector2(284f, 12f));
 
+            // Estela
+            _ammoTrail = PaintballUI.NewImage("AmmoTrail", track.transform, PaintballArt.Pill,
+                new Color(1f, 1f, 1f, 0.4f), true);
+            PaintballUI.Stretch(_ammoTrail.rectTransform, 1f);
+            _ammoTrail.type = Image.Type.Filled;
+            _ammoTrail.fillMethod = Image.FillMethod.Horizontal;
+            _ammoTrail.fillOrigin = (int)Image.OriginHorizontal.Left;
+
+            // Fill principal
             _ammoFill = PaintballUI.NewImage("Fill", track.transform, PaintballArt.Pill,
                 PaintballPalette.Cyan, true);
             PaintballUI.Stretch(_ammoFill.rectTransform, 1f);
@@ -119,10 +152,7 @@ namespace Skyfall.UI.PaintballHUD
             if (Root != null) Root.gameObject.SetActive(visible);
         }
 
-        private void OnStateChanged()
-        {
-            _punch = 1f;
-        }
+        private void OnStateChanged() => _punch = 1f;
 
         private void Update()
         {
@@ -135,6 +165,8 @@ namespace Skyfall.UI.PaintballHUD
 
             int ammo = shooter.CurrentAmmo;
             int max = Mathf.Max(1, shooter.MaxAmmo);
+                // No reserve ammo in hopper-only system
+                int reserve = 0;
             bool infinite = shooter.HasInfiniteAmmo;
             bool reloading = shooter.IsReloading;
             _empty = ammo <= 0 && !infinite;
@@ -156,39 +188,50 @@ namespace Skyfall.UI.PaintballHUD
 
             _swatch.color = shooter.PaintColor;
             _colorName.color = shooter.PaintColor;
-            _accent.color = shooter.PaintColor;
-            _ammoFill.color = _empty ? PaintballPalette.Danger : shooter.PaintColor;
-            _ammoText.color = _empty ? PaintballPalette.Danger : Color.white;
+            _accent.color = shooter.PaintColor.WithAlpha(PaintballPalette.AccentAlpha);
 
             if (infinite)
             {
                 _infiniteIcon.gameObject.SetActive(true);
+                _infiniteGlow.gameObject.SetActive(true);
                 _ammoText.gameObject.SetActive(false);
+                _reserveText.gameObject.SetActive(false);
                 _ammoFill.fillAmount = 1f;
-                _statusText.text = "ILIMITADO";
-                _statusText.color = PaintballPalette.Shield;
+                _ammoTrail.fillAmount = 1f;
+                _ammoFill.color = PaintballPalette.ShieldGlow;
+                _ammoTrail.color = PaintballPalette.Shield.WithAlpha(0.5f);
+                _statusText.text = "MUNICIÓN INFINITA";
+                _statusText.color = PaintballPalette.ShieldGlow;
             }
             else
             {
                 _infiniteIcon.gameObject.SetActive(false);
+                _infiniteGlow.gameObject.SetActive(false);
                 _ammoText.gameObject.SetActive(true);
+                _reserveText.gameObject.SetActive(reserve > 0);
                 _ammoText.text = ammo + " / " + max;
+                _reserveText.text = reserve > 0 ? "Reserva: " + reserve : "";
                 _ammoFill.fillAmount = reloading ? shooter.ReloadProgress01 : Mathf.Clamp01((float)ammo / max);
+                _ammoTrail.fillAmount = Mathf.Max(_ammoFill.fillAmount, _ammoTrail.fillAmount);
+                _ammoTrail.color = _empty ? PaintballPalette.Danger.WithAlpha(0.4f) : shooter.PaintColor.WithAlpha(0.4f);
 
                 if (reloading)
                 {
                     _statusText.text = "RECARGANDO";
-                    _statusText.color = PaintballPalette.Warning;
+                    _statusText.color = PaintballPalette.WarningGlow;
+                    _ammoFill.color = PaintballPalette.WarningGlow;
                 }
                 else if (_empty)
                 {
                     _statusText.text = "SIN PINTURA";
-                    _statusText.color = PaintballPalette.Danger;
+                    _statusText.color = PaintballPalette.DangerGlow;
+                    _ammoFill.color = PaintballPalette.DangerGlow;
                 }
                 else
                 {
                     _statusText.text = "LISTO";
                     _statusText.color = PaintballPalette.TextMuted;
+                    _ammoFill.color = shooter.PaintColor;
                 }
             }
 
@@ -212,6 +255,15 @@ namespace Skyfall.UI.PaintballHUD
             _punch = Mathf.Max(0f, _punch - dt / 0.22f);
             float scale = PaintballUI.Punch(1f - _punch, 0.16f);
             _ammoRow.localScale = Vector3.one * (1f + (scale - 1f) * 0.8f);
+
+            // Animación de glow infinito
+            if (infinite)
+            {
+                float glowPulse = 0.7f + 0.3f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 2f));
+                _infiniteGlow.color = PaintballPalette.Shield.WithAlpha(0.3f * glowPulse);
+                _infiniteGlow.rectTransform.localScale = Vector3.one * (0.9f + 0.1f * glowPulse);
+            }
         }
     }
 }
+

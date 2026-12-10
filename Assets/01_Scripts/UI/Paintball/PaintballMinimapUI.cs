@@ -9,8 +9,9 @@ namespace Skyfall.UI.PaintballHUD
 {
     /// <summary>
     /// Minimapa circular con jugador, rival, dianas y power-ups. Usa posiciones reales del mundo y
-    /// solo se refresca con objetos cacheados (sin bÃºsquedas por frame). El zoom y la rotaciÃ³n
+    /// solo se refresca con objetos cacheados (sin búsquedas por frame). El zoom y la rotación
     /// provienen de <see cref="PaintballHUDSettings"/>.
+    /// Rediseño visual AAA: circular, fondo con grid, blips diferenciados, borde cian, rotación suave.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class PaintballMinimapUI : MonoBehaviour
@@ -22,7 +23,8 @@ namespace Skyfall.UI.PaintballHUD
         private RectTransform _arrow;
         private TextMeshProUGUI _north;
         private TextMeshProUGUI _zoneLabel;
-        private Image _ring;
+        private Image _ring, _background, _grid;
+        private RectTransform _maskRect;
 
         private Image[] _enemyBlips;
         private Image[] _targetBlips;
@@ -57,47 +59,54 @@ namespace Skyfall.UI.PaintballHUD
             PaintballUI.Place(map, new Vector2(1f, 1f), new Vector2(1f, 1f),
                 new Vector2(0f, 0f), new Vector2(224f, 224f));
 
-            Image back = PaintballUI.NewImage("Back", map, PaintballArt.Circle,
-                new Color(0.043f, 0.07f, 0.095f, 0.92f));
-            PaintballUI.Stretch(back.rectTransform);
+            // Fondo oscuro
+            _background = PaintballUI.NewImage("Back", map, PaintballArt.Circle,
+                PaintballPalette.NavyBlackDeep.WithAlpha(0.95f));
+            PaintballUI.Stretch(_background.rectTransform);
 
-            Image grid = PaintballUI.NewImage("Grid", map, PaintballArt.WhitePixel,
-                new Color(1f, 1f, 1f, 0.04f), true);
-            PaintballUI.Stretch(grid.rectTransform);
-            grid.type = Image.Type.Tiled;
+            // Grid sutil
+            _grid = PaintballUI.NewImage("Grid", map, PaintballArt.WhitePixel,
+                PaintballPalette.Metal.WithAlpha(0.06f), true);
+            PaintballUI.Stretch(_grid.rectTransform);
+            _grid.type = Image.Type.Tiled;
 
-            // Recorte circular: una mÃ¡scara con la silueta del cÃ­rculo.
-            RectTransform maskRect = PaintballUI.NewRect("Mask", map);
-            PaintballUI.Stretch(maskRect);
-            Image maskImage = maskRect.gameObject.AddComponent<Image>();
+            // Máscara circular
+            _maskRect = PaintballUI.NewRect("Mask", map);
+            PaintballUI.Stretch(_maskRect);
+            Image maskImage = _maskRect.gameObject.AddComponent<Image>();
             maskImage.sprite = PaintballArt.Circle;
             maskImage.color = Color.white;
             maskImage.raycastTarget = false;
-            var mask = maskRect.gameObject.AddComponent<Mask>();
+            var mask = _maskRect.gameObject.AddComponent<Mask>();
             mask.showMaskGraphic = false;
 
-            _blips = PaintballUI.NewRect("Blips", maskRect);
+            _blips = PaintballUI.NewRect("Blips", _maskRect);
             PaintballUI.Stretch(_blips);
 
-            _enemyBlips = CreateBlips("Enemy", 8, PaintballPalette.Danger, new Vector2(11f, 11f));
-            _targetBlips = CreateBlips("Target", 16, PaintballPalette.Warning, new Vector2(7f, 7f));
-            _pickupBlips = CreateBlips("Pickup", 16, PaintballPalette.Shield, new Vector2(8f, 8f));
+            // Blips pre-creados
+            _enemyBlips = CreateBlips("Enemy", 8, PaintballPalette.DangerGlow, new Vector2(12f, 12f));
+            _targetBlips = CreateBlips("Target", 16, PaintballPalette.WarningGlow, new Vector2(8f, 8f));
+            _pickupBlips = CreateBlips("Pickup", 16, PaintballPalette.ShieldGlow, new Vector2(9f, 9f));
 
+            // Flecha del jugador
             _arrow = PaintballUI.NewIcon("Player", map, PaintballArt.Icon.PlayerArrow,
-                PaintballPalette.Cyan, 22f).rectTransform;
+                PaintballPalette.CyanGlow, 24f).rectTransform;
             _arrow.anchorMin = _arrow.anchorMax = new Vector2(0.5f, 0.5f);
             _arrow.pivot = new Vector2(0.5f, 0.5f);
             _arrow.anchoredPosition = Vector2.zero;
-            _arrow.sizeDelta = new Vector2(22f, 22f);
+            _arrow.sizeDelta = new Vector2(24f, 24f);
 
-            _ring = PaintballUI.NewImage("Ring", map, PaintballArt.Ring(0.045f), PaintballPalette.Cyan);
+            // Anillo exterior
+            _ring = PaintballUI.NewImage("Ring", map, PaintballArt.Ring(0.04f), PaintballPalette.Cyan.WithAlpha(PaintballPalette.BorderAlpha));
             PaintballUI.Stretch(_ring.rectTransform);
 
-            _north = PaintballUI.NewLabel("North", Root, "N", 12, PaintballPalette.Cyan,
+            // Norte
+            _north = PaintballUI.NewLabel("North", Root, "N", 12, PaintballPalette.CyanGlow,
                 TextAlignmentOptions.Center, FontStyles.Bold);
             PaintballUI.Place(_north.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
                 new Vector2(0f, -6f), new Vector2(24f, 16f));
 
+            // Etiqueta de zona
             _zoneLabel = PaintballUI.NewLabel("Zone", Root, "ARENA", 9, PaintballPalette.TextMuted,
                 TextAlignmentOptions.Center);
             PaintballUI.Place(_zoneLabel.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
@@ -160,7 +169,7 @@ namespace Skyfall.UI.PaintballHUD
             forward.Normalize();
             Vector3 right = Vector3.Cross(Vector3.up, forward).normalized;
 
-            // Conexiones: rival (rojo), dianas (naranja) y mejoras (verde).
+            // Enemigos (rojo)
             int enemyIndex = 0;
             var players = OnlinePlayer.ActivePlayers;
             for (int i = 0; i < players.Count; i++)
@@ -173,6 +182,7 @@ namespace Skyfall.UI.PaintballHUD
             for (int i = enemyIndex; i < _enemyBlips.Length; i++)
                 if (_enemyBlips[i].gameObject.activeSelf) _enemyBlips[i].gameObject.SetActive(false);
 
+            // Dianas (naranja)
             int targetIndex = 0;
             if (_targets != null)
             {
@@ -187,6 +197,7 @@ namespace Skyfall.UI.PaintballHUD
             for (int i = targetIndex; i < _targetBlips.Length; i++)
                 if (_targetBlips[i].gameObject.activeSelf) _targetBlips[i].gameObject.SetActive(false);
 
+            // Power-ups (verde, color según tipo)
             int pickupIndex = 0;
             if (_powerUps != null)
             {
@@ -202,10 +213,11 @@ namespace Skyfall.UI.PaintballHUD
             for (int i = pickupIndex; i < _pickupBlips.Length; i++)
                 if (_pickupBlips[i].gameObject.activeSelf) _pickupBlips[i].gameObject.SetActive(false);
 
+            // Rotación de flecha y norte
             float yaw = Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg;
             _arrow.localEulerAngles = new Vector3(0f, 0f, rotates ? 0f : -yaw);
             _north.rectTransform.localEulerAngles = new Vector3(0f, 0f, rotates ? yaw : 0f);
-            _ring.color = PaintballPalette.Cyan;
+            _ring.color = PaintballPalette.Cyan.WithAlpha(PaintballPalette.BorderAlpha);
         }
 
         private void Plot(Image blip, Vector3 world, Vector3 origin, Vector3 forward, Vector3 right,

@@ -98,19 +98,24 @@ namespace Skyfall.UI.PaintballHUD
             var scaler = go.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920f, 1080f);
-            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-            scaler.matchWidthOrHeight = 0.5f;
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
             if (raycaster) go.AddComponent<GraphicRaycaster>();
             return canvas;
         }
 
         /// <summary>Referencia de resolución del Canvas Scaler según la escala global de UI (GameSettings.UIScale).</summary>
-        public static void ApplyCanvasScale(Canvas canvas, float uiScale)
+        public static void ApplyCanvasScale(Canvas canvas, float uiScale, Vector2 safeFraction, Vector2 referenceSize)
         {
             if (canvas == null) return;
             var scaler = canvas.GetComponent<CanvasScaler>();
             if (scaler != null)
-                scaler.referenceResolution = new Vector2(1920f, 1080f) / Mathf.Clamp(uiScale, 0.5f, 2f);
+            {
+                // Expand fits the entire reference layout inside the usable screen area.
+                float scale = Mathf.Clamp(uiScale, 0.5f, 1.25f);
+                scaler.referenceResolution = new Vector2(
+                    referenceSize.x / Mathf.Max(0.01f, safeFraction.x),
+                    referenceSize.y / Mathf.Max(0.01f, safeFraction.y)) / scale;
+            }
         }
 
         /// <summary>Garantiza un EventSystem con módulo de entrada del Input System (no pisa el existente).</summary>

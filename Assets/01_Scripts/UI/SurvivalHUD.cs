@@ -43,6 +43,13 @@ namespace Skyfall.UI
         private Image vignette;
 
         private GameObject crosshairRoot;
+        private RectTransform legacyCombatLayer;
+
+        public void UseModernPaintballPresentation()
+        {
+            if (legacyCombatLayer != null)
+                legacyCombatLayer.gameObject.SetActive(false);
+        }
         private readonly RectTransform[] crosshairPips = new RectTransform[4];
         private readonly RectTransform[] crosshairPipBorders = new RectTransform[4];
         private readonly Image[] crosshairPipImages = new Image[4];
@@ -175,17 +182,19 @@ namespace Skyfall.UI
             vignette = NewImage("Vignette", root, UITheme.White, new Color(0.55f, 0.04f, 0.04f, 0f));
             FullScreen(vignette.rectTransform);
 
+            legacyCombatLayer = NewRect("LegacyCombat", root);
+            FullScreen(legacyCombatLayer);
             if (tutorialCombatHud)
-                BuildTutorialCombatHUD(root);
+                BuildTutorialCombatHUD(legacyCombatLayer);
             else
             {
-                BuildVitals(root);
+                BuildVitals(legacyCombatLayer);
                 BuildObjective(root);
                 BuildHelpChip(root);
                 BuildHotbar(root);
-                BuildPaintballHUD(root);
+                BuildPaintballHUD(legacyCombatLayer);
             }
-            BuildCrosshair(root);
+            BuildCrosshair(legacyCombatLayer);
             BuildToast(root);
 
             bagPanel = BuildBag(root);

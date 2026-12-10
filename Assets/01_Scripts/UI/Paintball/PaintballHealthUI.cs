@@ -1,4 +1,4 @@
-using Skyfall.Survival;
+﻿using Skyfall.Survival;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -9,6 +9,7 @@ namespace Skyfall.UI.PaintballHUD
     /// Salud y escudo del jugador local (esquina inferior izquierda). Usa los valores reales de
     /// <see cref="SurvivalStats"/> sin modificarlos: barra de salud con estela de daño, escudo
     /// verde, cifras exactas y advertencia pulsante cuando la salud es crítica.
+    /// Rediseño visual AAA: barras modernas con gradiente, estela de daño, indicador de escudo superpuesto.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class PaintballHealthUI : MonoBehaviour
@@ -47,15 +48,21 @@ namespace Skyfall.UI.PaintballHUD
             _group.blocksRaycasts = false;
             _group.interactable = false;
 
-            Image panel = PaintballUI.NewImage("Panel", Root, PaintballArt.PanelDark, Color.white, true);
+            // Panel con estilo profesional
+            Image panel = PaintballUI.NewImage("Panel", Root, PaintballArt.Panel(
+                PaintballPalette.NavyBlack.WithAlpha(PaintballPalette.PanelAlphaBase),
+                PaintballPalette.Cyan.WithAlpha(PaintballPalette.BorderAlpha)), Color.white, true);
             PaintballUI.Stretch(panel.rectTransform);
 
-            _panelAccent = PaintballUI.NewImage("Accent", Root, PaintballArt.WhitePixel, PaintballPalette.Cyan);
+            // Acento vertical cian
+            _panelAccent = PaintballUI.NewImage("Accent", Root, PaintballArt.WhitePixel, PaintballPalette.Cyan.WithAlpha(PaintballPalette.AccentAlpha));
             PaintballUI.Place(_panelAccent.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
                 new Vector2(0f, 0f), new Vector2(4f, 104f));
 
+            // Icono de salud
             PaintballUI.NewIcon("HealthIcon", Root, PaintballArt.Icon.Health, PaintballPalette.Cyan, 20f)
                 .rectTransform.anchoredPosition = Vector2.zero;
+
             _healthRow = PaintballUI.NewRect("HealthRow", Root);
             PaintballUI.Place(_healthRow, new Vector2(0f, 1f), new Vector2(0f, 1f),
                 new Vector2(20f, -14f), new Vector2(300f, 54f));
@@ -70,18 +77,21 @@ namespace Skyfall.UI.PaintballHUD
             PaintballUI.Place(_healthValue.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f),
                 new Vector2(0f, 0f), new Vector2(120f, 24f));
 
+            // Track de salud con gradiente visual
             Image healthTrack = PaintballUI.NewImage("HealthTrack", _healthRow, PaintballArt.Pill,
-                new Color(1f, 1f, 1f, 0.10f), true);
+                new Color(1f, 1f, 1f, 0.08f), true);
             PaintballUI.Place(healthTrack.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f),
-                new Vector2(0f, 6f), new Vector2(300f, 12f));
+                new Vector2(0f, 6f), new Vector2(300f, 14f));
 
+            // Estela de daño (roja, se queda atrás)
             _healthTrail = PaintballUI.NewImage("HealthTrail", healthTrack.transform, PaintballArt.Pill,
-                new Color(1f, 0.35f, 0.35f, 0.75f), true);
+                new Color(PaintballPalette.Danger.r, PaintballPalette.Danger.g, PaintballPalette.Danger.b, 0.65f), true);
             PaintballUI.Stretch(_healthTrail.rectTransform, 1f);
             _healthTrail.type = Image.Type.Filled;
             _healthTrail.fillMethod = Image.FillMethod.Horizontal;
             _healthTrail.fillOrigin = (int)Image.OriginHorizontal.Left;
 
+            // Fill principal de salud (cian con gradiente visual via color)
             _healthFill = PaintballUI.NewImage("HealthFill", healthTrack.transform, PaintballArt.Pill,
                 PaintballPalette.Cyan, true);
             PaintballUI.Stretch(_healthFill.rectTransform, 1f);
@@ -89,40 +99,42 @@ namespace Skyfall.UI.PaintballHUD
             _healthFill.fillMethod = Image.FillMethod.Horizontal;
             _healthFill.fillOrigin = (int)Image.OriginHorizontal.Left;
 
+            // ESCUDO
             _shieldRow = PaintballUI.NewRect("ShieldRow", Root);
             PaintballUI.Place(_shieldRow, new Vector2(0f, 0f), new Vector2(0f, 0f),
                 new Vector2(20f, 14f), new Vector2(300f, 46f));
 
             TextMeshProUGUI shieldLabel = PaintballUI.NewLabel("ShieldLabel", _shieldRow, "ESCUDO", 12,
-                PaintballPalette.Shield, TextAlignmentOptions.Left, FontStyles.Bold);
+                PaintballPalette.ShieldGlow, TextAlignmentOptions.Left, FontStyles.Bold);
             PaintballUI.Place(shieldLabel.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
                 new Vector2(0f, 0f), new Vector2(120f, 16f));
 
-            _shieldValue = PaintballUI.NewLabel("ShieldValue", _shieldRow, "0", 18, PaintballPalette.Shield,
+            _shieldValue = PaintballUI.NewLabel("ShieldValue", _shieldRow, "0", 18, PaintballPalette.ShieldGlow,
                 TextAlignmentOptions.Right, FontStyles.Bold);
             PaintballUI.Place(_shieldValue.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f),
                 new Vector2(0f, 0f), new Vector2(100f, 20f));
 
             Image shieldTrack = PaintballUI.NewImage("ShieldTrack", _shieldRow, PaintballArt.Pill,
-                new Color(1f, 1f, 1f, 0.10f), true);
+                new Color(1f, 1f, 1f, 0.08f), true);
             PaintballUI.Place(shieldTrack.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f),
-                new Vector2(0f, 4f), new Vector2(300f, 8f));
+                new Vector2(0f, 4f), new Vector2(300f, 10f));
 
             _shieldTrail = PaintballUI.NewImage("ShieldTrail", shieldTrack.transform, PaintballArt.Pill,
-                new Color(1f, 1f, 1f, 0.55f), true);
+                new Color(PaintballPalette.ShieldGlow.r, PaintballPalette.ShieldGlow.g, PaintballPalette.ShieldGlow.b, 0.5f), true);
             PaintballUI.Stretch(_shieldTrail.rectTransform, 1f);
             _shieldTrail.type = Image.Type.Filled;
             _shieldTrail.fillMethod = Image.FillMethod.Horizontal;
             _shieldTrail.fillOrigin = (int)Image.OriginHorizontal.Left;
 
             _shieldFill = PaintballUI.NewImage("ShieldFill", shieldTrack.transform, PaintballArt.Pill,
-                PaintballPalette.Shield, true);
+                PaintballPalette.ShieldGlow, true);
             PaintballUI.Stretch(_shieldFill.rectTransform, 1f);
             _shieldFill.type = Image.Type.Filled;
             _shieldFill.fillMethod = Image.FillMethod.Horizontal;
             _shieldFill.fillOrigin = (int)Image.OriginHorizontal.Left;
 
-            _warning = PaintballUI.NewLabel("Warning", Root, "¡SALUD CRÍTICA!", 12, PaintballPalette.Danger,
+            // Advertencia de salud crítica
+            _warning = PaintballUI.NewLabel("Warning", Root, "¡SALUD CRÍTICA!", 12, PaintballPalette.DangerGlow,
                 TextAlignmentOptions.Center, FontStyles.Bold);
             PaintballUI.Place(_warning.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
                 new Vector2(0f, -18f), new Vector2(240f, 18f));
@@ -195,26 +207,28 @@ namespace Skyfall.UI.PaintballHUD
             bool low = health01 <= 0.3f && !stats.IsDead;
             _warning.gameObject.SetActive(low);
             _lowPulse = low ? 0.5f + 0.5f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 6f)) : 0f;
-            _warning.color = new Color(PaintballPalette.Danger.r, PaintballPalette.Danger.g,
-                PaintballPalette.Danger.b, 0.55f + 0.45f * _lowPulse);
+            _warning.color = new Color(PaintballPalette.DangerGlow.r, PaintballPalette.DangerGlow.g,
+                PaintballPalette.DangerGlow.b, 0.55f + 0.45f * _lowPulse);
 
             Color healthColor = low
                 ? Color.Lerp(PaintballPalette.Danger, PaintballPalette.Warning, _lowPulse * 0.5f)
-                : PaintballPalette.Cyan;
+                : PaintballPalette.CyanGlow;
             _healthFill.color = healthColor;
-            _healthValue.color = low ? Color.Lerp(Color.white, PaintballPalette.Danger, _lowPulse) : Color.white;
+            _healthValue.color = low ? Color.Lerp(Color.white, PaintballPalette.DangerGlow, _lowPulse) : Color.white;
 
             _damageFlash = Mathf.Max(0f, _damageFlash - dt * 2.6f);
             Color accent = Color.Lerp(PaintballPalette.Cyan, PaintballPalette.Danger, _damageFlash);
-            _panelAccent.color = accent;
+            _panelAccent.color = accent.WithAlpha(PaintballPalette.AccentAlpha);
 
             bool hasShield = stats.Shield > 0.05f;
             _shieldRow.gameObject.SetActive(true);
             float shieldAlpha = hasShield ? 1f : 0.55f;
-            _shieldFill.color = new Color(PaintballPalette.Shield.r, PaintballPalette.Shield.g,
-                PaintballPalette.Shield.b, shieldAlpha);
-            _shieldValue.color = new Color(PaintballPalette.Shield.r, PaintballPalette.Shield.g,
-                PaintballPalette.Shield.b, shieldAlpha);
+            _shieldFill.color = new Color(PaintballPalette.ShieldGlow.r, PaintballPalette.ShieldGlow.g,
+                PaintballPalette.ShieldGlow.b, shieldAlpha);
+            _shieldValue.color = new Color(PaintballPalette.ShieldGlow.r, PaintballPalette.ShieldGlow.g,
+                PaintballPalette.ShieldGlow.b, shieldAlpha);
+            _shieldTrail.color = new Color(PaintballPalette.ShieldGlow.r, PaintballPalette.ShieldGlow.g,
+                PaintballPalette.ShieldGlow.b, shieldAlpha * 0.5f);
         }
 
         private static void AnimateBar(ref float current, float target, float sharpness, float dt)
@@ -223,3 +237,6 @@ namespace Skyfall.UI.PaintballHUD
         }
     }
 }
+
+
+

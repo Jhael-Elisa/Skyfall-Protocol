@@ -111,6 +111,10 @@ namespace Skyfall.UI.PaintballHUD
         public PaintballSettingsUI Settings => settings;
 
         private Canvas hudCanvas;
+        private RectTransform safeHudRoot;
+        private RectTransform safeOverlayRoot;
+        private Rect lastSafeArea;
+        private Vector2Int lastScreenSize;
         private Canvas overlayCanvas;
         private CanvasGroup hudGroup;
 
@@ -144,8 +148,19 @@ namespace Skyfall.UI.PaintballHUD
 
             var go = new GameObject("PaintballHUD");
             var hud = go.AddComponent<PaintballHUDController>();
+            try
+            {
+                hud.Build(controller, legacyHud, shooter);
+            }
+            catch (Exception exception)
+            {
+                go.SetActive(false);
+                Destroy(go);
+                Debug.LogException(exception, controller);
+                return null;
+            }
             Instance = hud;
-            hud.Build(controller, legacyHud, shooter);
+            legacyHud?.UseModernPaintballPresentation();
             return hud;
         }
 
@@ -170,23 +185,25 @@ namespace Skyfall.UI.PaintballHUD
             hudGroup.blocksRaycasts = false;
             hudGroup.interactable = false;
             Transform root = hudCanvas.transform;
+            safeHudRoot = PaintballUI.NewRect("SafeHUD", root);
 
             // Sobre el hotbar del modo supervivencia (Valle) el bloque central sube para no solaparse.
             float lift = !Context.IsTrainingScene && legacyHud != null ? 124f : 0f;
 
             crosshair = PaintballCrosshair.Build(root);
-            scoreboard = PaintballScoreboard.Build(root);
-            health = PaintballHealthUI.Build(root, !Context.IsTrainingScene);
-            weapon = PaintballWeaponUI.Build(root);
-            grenades = PaintballGrenadeUI.Build(root, lift);
-            powerUps = PaintballPowerUpUI.Build(root);
-            minimap = PaintballMinimapUI.Build(root);
-            notifications = PaintballNotificationUI.Build(root);
+            scoreboard = PaintballScoreboard.Build(safeHudRoot);
+            health = PaintballHealthUI.Build(safeHudRoot, !Context.IsTrainingScene);
+            weapon = PaintballWeaponUI.Build(safeHudRoot);
+            grenades = PaintballGrenadeUI.Build(safeHudRoot, lift);
+            powerUps = PaintballPowerUpUI.Build(safeHudRoot);
+            minimap = PaintballMinimapUI.Build(safeHudRoot);
+            notifications = PaintballNotificationUI.Build(safeHudRoot);
             damageIndicators = PaintballDamageIndicator.Build(root);
 
             overlayCanvas = PaintballUI.NewCanvas("PaintballHUD_Overlay", 60, true, transform);
-            results = PaintballResultsUI.Build(overlayCanvas.transform);
-            settings = PaintballSettingsUI.Build(overlayCanvas.transform);
+            safeOverlayRoot = PaintballUI.NewRect("SafeOverlay", overlayCanvas.transform);
+            results = PaintballResultsUI.Build(safeOverlayRoot);
+            settings = PaintballSettingsUI.Build(safeOverlayRoot);
 
             Bind();
             ApplySettings();
@@ -202,6 +219,7 @@ namespace Skyfall.UI.PaintballHUD
             Context.Controller = controller;
             Context.LegacyHud = legacyHud;
             Bind();
+            legacyHud?.UseModernPaintballPresentation();
         }
 
         private void Bind()
@@ -291,7 +309,9 @@ namespace Skyfall.UI.PaintballHUD
             hudGroup.alpha = resultsOpen ? 0f : 1f;
 
             float uiScale = PaintballHUDSettings.HudScale;
-            if (!Mathf.Approximately(uiScale, lastUiScale)) ApplyCanvasScale(uiScale);
+            if (!Mathf.Approximately(uiScale, lastUiScale) || lastSafeArea != Screen.safeArea ||
+                lastScreenSize.x != Screen.width || lastScreenSize.y != Screen.height)
+                ApplyCanvasScale(uiScale);
         }
 
         private void PollMatchPhase()
@@ -349,8 +369,49 @@ namespace Skyfall.UI.PaintballHUD
         private void ApplyCanvasScale(float uiScale)
         {
             lastUiScale = uiScale;
-            PaintballUI.ApplyCanvasScale(hudCanvas, uiScale);
-            PaintballUI.ApplyCanvasScale(overlayCanvas, uiScale);
+            lastScreenSize = new Vector2Int(Screen.width, Screen.height);
+            lastSafeArea = Screen.safeArea;
+            if (lastScreenSize.x <= 0 || lastScreenSize.y <= 0) return;
+
+            Vector2 screenSize = new Vector2(lastScreenSize.x, lastScreenSize.y);
+            Rect area = lastSafeArea;
+            if (area.width <= 0f || area.height <= 0f) area = new Rect(Vector2.zero, screenSize);
+            Vector2 min = new Vector2(area.xMin / screenSize.x, area.yMin / screenSize.y);
+            Vector2 max = new Vector2(area.xMax / screenSize.x, area.yMax / screenSize.y);
+            SetSafeAnchors(safeHudRoot, min, max);
+            SetSafeAnchors(safeOverlayRoot, min, max);
+            bool compact = area.width < area.height * 1.35f;
+            // On narrow screens, give the scoreboard its own row and stack abilities above the bottom row.
+            Vector2 reference = compact ? new Vector2(1160f, 1200f) : new Vector2(1920f, 1080f);
+            PaintballUI.ApplyCanvasScale(hudCanvas, uiScale, max - min, reference);
+            PaintballUI.ApplyCanvasScale(overlayCanvas, uiScale, max - min, reference);
+            float element = PaintballHUDSettings.ElementScale;
+            float top = compact ? 32f + scoreboard.Root.sizeDelta.y * element : 16f;
+            PlacePanel(minimap.Root, new Vector2(0f, 1f), new Vector2(24f, -top));
+            PlacePanel(notifications.Root, Vector2.one, new Vector2(-24f, -top));
+
+            float bottom = Context.IsTrainingScene ? 24f : 148f;
+            PlacePanel(health.Root, Vector2.zero, new Vector2(24f, bottom));
+            PlacePanel(weapon.Root, new Vector2(1f, 0f), new Vector2(-24f, bottom));
+            PlacePanel(grenades.Root, new Vector2(0.5f, 0f),
+                new Vector2(0f, bottom + (compact ? 16f + weapon.Root.sizeDelta.y * element : 0f)));
+            PlacePanel(powerUps.Root, Vector2.zero,
+                new Vector2(24f, bottom + 16f + health.Root.sizeDelta.y * element));
+        }
+
+        private static void PlacePanel(RectTransform panel, Vector2 anchor, Vector2 offset)
+        {
+            panel.anchorMin = panel.anchorMax = anchor;
+            panel.pivot = anchor;
+            panel.anchoredPosition = offset;
+        }
+
+        private static void SetSafeAnchors(RectTransform root, Vector2 min, Vector2 max)
+        {
+            root.anchorMin = min;
+            root.anchorMax = max;
+            root.offsetMin = Vector2.zero;
+            root.offsetMax = Vector2.zero;
         }
 
         // ------------------------------------------------------------------ eventos reales del juego

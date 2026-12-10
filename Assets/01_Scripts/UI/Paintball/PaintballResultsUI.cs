@@ -1,4 +1,4 @@
-using Skyfall.Core;
+﻿using Skyfall.Core;
 using Skyfall.Paintball;
 using TMPro;
 using UnityEngine;
@@ -8,9 +8,10 @@ using UnityEngine.UI;
 namespace Skyfall.UI.PaintballHUD
 {
     /// <summary>
-    /// Pantalla de resultados al terminar la partida: resultado real (ganador/empate), estadísticas
-    /// de la sesión del jugador local y acciones de revancha o salida. En práctica se puede invocar
+    /// Pantalla de resultados al terminar la partida: resultado real (ganador/empate), estad�sticas
+    /// de la sesi�n del jugador local y acciones de revancha o salida. En pr�ctica se puede invocar
     /// con la vista previa de QA. No escribe estado de red: la revancha se pide al servidor.
+    /// Redise�o visual AAA: modal a pantalla completa, panel central, grid de stats, botones estilizados.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class PaintballResultsUI : MonoBehaviour
@@ -31,7 +32,7 @@ namespace Skyfall.UI.PaintballHUD
         private float _show;
         private static readonly string[] RowLabels =
         {
-            "ELIMINACIONES", "MUERTES", "PRECISIÓN", "DISPAROS", "GRANADAS", "MEJORAS"
+            "ELIMINACIONES", "MUERTES", "PRECISI�N", "DISPAROS", "GRANADAS", "MEJORAS"
         };
 
         public static PaintballResultsUI Build(Transform parent)
@@ -51,39 +52,48 @@ namespace Skyfall.UI.PaintballHUD
             _group = gameObject.AddComponent<CanvasGroup>();
             _group.blocksRaycasts = false;
 
+            // Backdrop semitransparente
             _backdrop = PaintballUI.NewImage("Backdrop", Root, PaintballArt.WhitePixel,
-                new Color(0.03f, 0.05f, 0.07f, 0.82f));
+                PaintballPalette.NavyBlackDeep.WithAlpha(0.85f));
             PaintballUI.Stretch(_backdrop.rectTransform);
             _backdrop.raycastTarget = true;
 
+            // Panel central
             _panel = PaintballUI.NewRect("Panel", Root);
             _panel.anchorMin = _panel.anchorMax = new Vector2(0.5f, 0.5f);
             _panel.pivot = new Vector2(0.5f, 0.5f);
             _panel.anchoredPosition = Vector2.zero;
-            _panel.sizeDelta = new Vector2(720f, 620f);
+            _panel.sizeDelta = new Vector2(720f, 640f);
 
-            Image panel = PaintballUI.NewImage("PanelBg", _panel, PaintballArt.PanelDark, Color.white, true);
-            PaintballUI.Stretch(panel.rectTransform);
+            Image panelBg = PaintballUI.NewImage("PanelBg", _panel, PaintballArt.Panel(
+                PaintballPalette.NavyBlack.WithAlpha(PaintballPalette.PanelAlphaBase),
+                PaintballPalette.Cyan.WithAlpha(PaintballPalette.BorderAlpha)), Color.white, true);
+            PaintballUI.Stretch(panelBg.rectTransform);
 
-            Image stripe = PaintballUI.NewImage("Stripe", _panel, PaintballArt.WhitePixel, PaintballPalette.Cyan);
+            // Franja superior cian
+            Image stripe = PaintballUI.NewImage("Stripe", _panel, PaintballArt.WhitePixel, PaintballPalette.CyanGlow);
             PaintballUI.Place(stripe.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
                 Vector2.zero, new Vector2(720f, 4f));
 
-            _title = PaintballUI.NewLabel("Title", _panel, "VICTORIA", 54, PaintballPalette.Warning,
+            // T�tulo (VICTORIA/DERROTA/EMPATE)
+            _title = PaintballUI.NewLabel("Title", _panel, "VICTORIA", 54, PaintballPalette.WarningGlow,
                 TextAlignmentOptions.Center, FontStyles.Bold);
             PaintballUI.Place(_title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
                 new Vector2(0f, -40f), new Vector2(680f, 62f));
 
+            // Subt�tulo
             _subtitle = PaintballUI.NewLabel("Subtitle", _panel, "PARTIDA FINALIZADA", 14,
-                PaintballPalette.TextMuted, TextAlignmentOptions.Center, FontStyles.Bold);
+                PaintballPalette.TextSecondary, TextAlignmentOptions.Center, FontStyles.Bold);
             PaintballUI.Place(_subtitle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
                 new Vector2(0f, -104f), new Vector2(680f, 20f));
 
-            _scoreLine = PaintballUI.NewLabel("ScoreLine", _panel, "0 — 0", 40, Color.white,
+            // L�nea de puntuaci�n
+            _scoreLine = PaintballUI.NewLabel("ScoreLine", _panel, "0 � 0", 40, Color.white,
                 TextAlignmentOptions.Center, FontStyles.Bold);
             PaintballUI.Place(_scoreLine.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
                 new Vector2(0f, -150f), new Vector2(680f, 52f));
 
+            // Grid de estad�sticas
             RectTransform grid = PaintballUI.NewRect("Grid", _panel);
             PaintballUI.Place(grid, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                 new Vector2(0f, -6f), new Vector2(620f, 248f));
@@ -99,7 +109,9 @@ namespace Skyfall.UI.PaintballHUD
                 PaintballUI.Place(cell, new Vector2(0f, 1f), new Vector2(0f, 1f),
                     new Vector2(x, y), new Vector2(294f, 72f));
 
-                Image back = PaintballUI.NewImage("Back", cell, PaintballArt.PanelDark, Color.white, true);
+                Image back = PaintballUI.NewImage("Back", cell, PaintballArt.Panel(
+                    PaintballPalette.NavyBlackElevated.WithAlpha(0.7f),
+                    PaintballPalette.Metal.WithAlpha(PaintballPalette.BorderAlphaSubtle)), Color.white, true);
                 PaintballUI.Stretch(back.rectTransform);
 
                 TextMeshProUGUI label = PaintballUI.NewLabel("Label", cell, RowLabels[i], 12,
@@ -107,17 +119,19 @@ namespace Skyfall.UI.PaintballHUD
                 PaintballUI.Place(label.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
                     new Vector2(14f, -10f), new Vector2(260f, 16f));
 
-                _values[i] = PaintballUI.NewLabel("Value", cell, "0", 28, Color.white,
+                _values[i] = PaintballUI.NewLabel("Value", cell, "0", 28, PaintballPalette.TextPrimary,
                     TextAlignmentOptions.Left, FontStyles.Bold);
                 PaintballUI.Place(_values[i].rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f),
                     new Vector2(14f, 8f), new Vector2(260f, 34f));
             }
 
+            // Votos de revancha
             _votes = PaintballUI.NewLabel("Votes", _panel, string.Empty, 12, PaintballPalette.TextMuted,
                 TextAlignmentOptions.Center, FontStyles.Bold);
             PaintballUI.Place(_votes.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
                 new Vector2(0f, 112f), new Vector2(620f, 18f));
 
+            // Botones
             _rematchButton = PaintballUI.NewButton(_panel, "Rematch", "REVANCHA", PaintballPalette.Warning,
                 new Vector2(200f, 54f), OnRematch, 22f);
             PaintballUI.Place((RectTransform)_rematchButton.transform, new Vector2(0.5f, 0f),
@@ -146,7 +160,7 @@ namespace Skyfall.UI.PaintballHUD
             Show();
         }
 
-        /// <summary>Vista previa de QA con las estadísticas reales actuales.</summary>
+        /// <summary>Vista previa de QA con las estad�sticas reales actuales.</summary>
         public void ShowPreview()
         {
             if (IsShowing) return;
@@ -208,41 +222,41 @@ namespace Skyfall.UI.PaintballHUD
 
             if (!online)
             {
-                _title.text = "SESIÓN DE PRÁCTICA";
-                _title.color = PaintballPalette.Cyan;
+                _title.text = "SESI�N DE PR�CTICA";
+                _title.color = PaintballPalette.CyanGlow;
                 _subtitle.text = "ENTRENAMIENTO DE PAINTBALL ROYALE";
                 _scoreLine.text = PaintballTarget.TotalTargetsHit.ToString("00") + " DIANAS";
-                _scoreLine.color = Color.white;
+                _scoreLine.color = PaintballPalette.TextPrimary;
             }
             else if (victory)
             {
                 _title.text = "VICTORIA";
-                _title.color = PaintballPalette.Warning;
+                _title.color = PaintballPalette.WarningGlow;
                 _subtitle.text = PlayerName(local) + " GANA EL DUELO";
-                _scoreLine.text = localScore + " — " + rivalScore;
-                _scoreLine.color = PaintballPalette.Warning;
+                _scoreLine.text = localScore + " � " + rivalScore;
+                _scoreLine.color = PaintballPalette.WarningGlow;
             }
             else if (defeat)
             {
                 _title.text = "DERROTA";
-                _title.color = PaintballPalette.Danger;
+                _title.color = PaintballPalette.DangerGlow;
                 _subtitle.text = rivalName + " GANA EL DUELO";
-                _scoreLine.text = localScore + " — " + rivalScore;
-                _scoreLine.color = PaintballPalette.Danger;
+                _scoreLine.text = localScore + " � " + rivalScore;
+                _scoreLine.color = PaintballPalette.DangerGlow;
             }
             else
             {
                 _title.text = "EMPATE";
-                _title.color = PaintballPalette.Cyan;
+                _title.color = PaintballPalette.CyanGlow;
                 _subtitle.text = "TIEMPO AGOTADO";
-                _scoreLine.text = localScore + " — " + rivalScore;
-                _scoreLine.color = Color.white;
+                _scoreLine.text = localScore + " � " + rivalScore;
+                _scoreLine.color = PaintballPalette.TextPrimary;
             }
 
             float accuracy = stats != null ? stats.Accuracy : -1f;
             _values[0].text = online ? localScore.ToString() : PaintballTarget.TotalTargetsHit.ToString();
-            _values[1].text = online ? localDeaths.ToString() : "—";
-            _values[2].text = accuracy < 0f ? "—" : Mathf.RoundToInt(accuracy * 100f) + "%";
+            _values[1].text = online ? localDeaths.ToString() : "�";
+            _values[2].text = accuracy < 0f ? "�" : Mathf.RoundToInt(accuracy * 100f) + "%";
             _values[3].text = stats != null ? stats.ShotsFired.ToString() : "0";
             _values[4].text = stats != null ? stats.GrenadesThrown.ToString() : "0";
             _values[5].text = stats != null ? stats.PowerUpsCollected.ToString() : "0";
@@ -251,7 +265,7 @@ namespace Skyfall.UI.PaintballHUD
             _rematchLabel.text = "REVANCHA";
             _votes.text = online && PaintballMatch.RematchVotes > 0
                 ? "VOTOS DE REVANCHA " + PaintballMatch.RematchVotes + "/" + Mathf.Max(1, players.Count)
-                : "ESPERANDO DECISIÓN";
+                : "ESPERANDO DECISI�N";
         }
 
         private static string PlayerName(OnlinePlayer player)
