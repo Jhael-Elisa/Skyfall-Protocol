@@ -1,24 +1,35 @@
+using Skyfall.UI.PaintballHUD;
 using UnityEngine;
 
 namespace Skyfall.UI
 {
     /// <summary>
-    /// Identidad visual compartida por el menú. Centraliza paleta, tipografía y sprites
-    /// generados en runtime para que la UI no dependa de assets externos.
+    /// Identidad visual compartida por todos los menus del juego. Reutiliza la paleta y los
+    /// paneles biselados del HUD de Paintball Royale para que menu y partida se sientan como
+    /// una sola interfaz. La tipografia deportiva (Oswald) se carga desde Resources; si no
+    /// existe, cae en la fuente integrada de Unity.
     /// </summary>
     public static class UITheme
     {
-        public static readonly Color Ink = Hex("03090F");
-        public static readonly Color PanelFill = new Color(0.024f, 0.075f, 0.098f, 0.88f);
-        public static readonly Color PanelStroke = new Color(0.37f, 0.91f, 0.88f, 0.20f);
-        public static readonly Color Aether = Hex("5FE7E0");
-        public static readonly Color AetherDim = Hex("2E8F92");
-        public static readonly Color Gold = Hex("E8C27A");
-        public static readonly Color TextPrimary = Hex("EAF6F5");
-        public static readonly Color TextMuted = Hex("89A7AC");
-        public static readonly Color Line = new Color(0.37f, 0.91f, 0.88f, 0.22f);
-        public static readonly Color ButtonFill = new Color(0.035f, 0.11f, 0.14f, 0.72f);
-        public static readonly Color FieldFill = new Color(0.02f, 0.07f, 0.09f, 0.92f);
+        // === Paleta oficial (misma que PaintballPalette) ===
+        public static readonly Color Ink = Hex("080C12");
+        public static readonly Color PanelFill = new Color(0.063f, 0.094f, 0.125f, 0.92f);
+        public static readonly Color PanelStroke = new Color(0f, 0.898f, 1f, 0.30f);
+        public static readonly Color Aether = Hex("00E5FF");
+        public static readonly Color AetherDim = Hex("00B8CC");
+        public static readonly Color Gold = Hex("FF8C32");
+        public static readonly Color TextPrimary = Hex("FFFFFF");
+        public static readonly Color TextMuted = Hex("8898A8");
+        public static readonly Color Line = new Color(0f, 0.898f, 1f, 0.18f);
+        public static readonly Color ButtonFill = new Color(0.082f, 0.118f, 0.165f, 0.82f);
+        public static readonly Color FieldFill = new Color(0.031f, 0.055f, 0.078f, 0.92f);
+
+        // Acentos funcionales reutilizados por menus y manual.
+        public static readonly Color Shield = Hex("40E0A0");
+        public static readonly Color Warning = Hex("FF8C32");
+        public static readonly Color Danger = Hex("FF4141");
+        public static readonly Color Garnet = Hex("6A1B2F");
+        public static readonly Color Pink = Hex("FF3D9A");
 
         private static Font font;
         private static Sprite white;
@@ -32,6 +43,8 @@ namespace Skyfall.UI
         {
             get
             {
+                if (font == null)
+                    font = Resources.Load<Font>("Fonts/Oswald-Bold");
                 if (font == null)
                     font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
                 return font;
@@ -55,11 +68,23 @@ namespace Skyfall.UI
             }
         }
 
-        public static Sprite Panel => panel != null ? panel : panel = Rounded(PanelFill, PanelStroke, 1, 18);
-        public static Sprite Button => button != null ? button : button = Rounded(ButtonFill, PanelStroke, 1, 10);
-        public static Sprite Field => field != null ? field : field = Rounded(FieldFill, PanelStroke, 1, 8);
-        public static Sprite Pill => pill != null ? pill : pill = Rounded(Color.white, Color.clear, 0, 20);
+        // Paneles biselados del HUD: comparten corte, borde luminoso y acabado metalico.
+        public static Sprite Panel => panel != null ? panel
+            : panel = PaintballArt.Panel(PanelFill, PanelStroke, false, 15f, 1.6f);
+
+        public static Sprite Button => button != null ? button
+            : button = PaintballArt.Panel(ButtonFill, PanelStroke, false, 9f, 1.6f);
+
+        public static Sprite Field => field != null ? field
+            : field = PaintballArt.Panel(FieldFill, new Color(0f, 0.898f, 1f, 0.18f), true, 7f, 1.2f);
+
+        public static Sprite Pill => pill != null ? pill : pill = PaintballArt.Pill;
+
         public static Sprite Track => track != null ? track : track = Rounded(new Color(1f, 1f, 1f, 0.10f), Color.clear, 0, 12);
+
+        // Hexagonos para numeracion, insignias y decoracion de los menus.
+        public static Sprite HexPlate => PaintballArt.Hexagon(false);
+        public static Sprite HexOutline => PaintballArt.Hexagon(true);
 
         public static Color WithAlpha(this Color color, float alpha) => new Color(color.r, color.g, color.b, alpha);
 
@@ -68,7 +93,7 @@ namespace Skyfall.UI
             return ColorUtility.TryParseHtmlString("#" + value, out Color color) ? color : Color.magenta;
         }
 
-        /// <summary>Crea un degradado vertical de dos colores para fondos y viñetas.</summary>
+        /// <summary>Crea un degradado vertical de dos colores para fondos y vinetas.</summary>
         public static Sprite VerticalGradient(Color bottom, Color top)
         {
             const int height = 256;
@@ -113,7 +138,7 @@ namespace Skyfall.UI
         }
 
         /// <summary>
-        /// Rectángulo redondeado con borde, generado píxel a píxel y configurado como sprite
+        /// Rectangulo redondeado con borde, generado pixel a pixel y configurado como sprite
         /// 9-slice para poder escalarlo sin deformar las esquinas.
         /// </summary>
         private static Sprite Rounded(Color fill, Color border, int borderWidth, int radius)

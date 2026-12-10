@@ -5,9 +5,9 @@ using UnityEngine.UI;
 namespace Skyfall.UI
 {
     /// <summary>
-    /// Construye el Manual de Campo interactivo por pestañas (Controles, Paintball, Supervivencia y Online).
-    /// Se reutiliza tanto dentro de la partida (<see cref="SurvivalHUD"/>) como en el Menú Principal
-    /// (<see cref="MainMenuUIFactory"/>) siguiendo la estética Aether/Ink de <see cref="UITheme"/>.
+    /// Construye el Manual de Campo interactivo por pestañas (Controles, Paintball y Online).
+    /// Se reutiliza tanto dentro de la partida como en el Menú Principal
+    /// (<see cref="MainMenuUIFactory"/>) siguiendo la estética de <see cref="UITheme"/>.
     /// </summary>
     public sealed class GameManualView
     {
@@ -125,8 +125,7 @@ namespace Skyfall.UI
             {
                 "01 · MOVIMIENTO",
                 "02 · PAINTBALL",
-                "03 · SUPERVIVENCIA",
-                "04 · COOPERATIVO"
+                "03 · COOPERATIVO"
             };
 
             view.TabButtons = new Button[tabTitles.Length];
@@ -175,8 +174,7 @@ namespace Skyfall.UI
 
             view.Pages[0] = BuildMovementPage(card, sidePad, bodyTop, innerWidth, bodyHeight);
             view.Pages[1] = BuildPaintballPage(card, sidePad, bodyTop, innerWidth, bodyHeight);
-            view.Pages[2] = BuildSurvivalPage(card, sidePad, bodyTop, innerWidth, bodyHeight);
-            view.Pages[3] = BuildOnlinePage(card, sidePad, bodyTop, innerWidth, bodyHeight);
+            view.Pages[2] = BuildOnlinePage(card, sidePad, bodyTop, innerWidth, bodyHeight);
 
             Text footer = NewLabel("FooterHint", card, footerHint, 13, UITheme.TextMuted, TextAnchor.MiddleCenter);
             footer.rectTransform.anchorMin = new Vector2(0f, 0f);
@@ -194,13 +192,13 @@ namespace Skyfall.UI
 
             KeyBindEntry[] binds =
             {
-                new KeyBindEntry("W A S D", "Desplazamiento", "Camina en cualquier dirección relativa a la cámara.", UITheme.Aether),
+                new KeyBindEntry("W A S D", "Desplazamiento", "Muévete por la arena relativo a la cámara.", UITheme.Aether),
                 new KeyBindEntry("RATÓN", "Mirar / Cámara", "Gira la vista orbital o en primera persona sin límites laterales.", UITheme.Aether),
-                new KeyBindEntry("SHIFT", "Esprintar", "Mantén pulsado para correr a máxima velocidad por el terreno.", UITheme.Gold),
-                new KeyBindEntry("ESPACIO", "Saltar", "Salta obstáculos, rocas y desniveles del valle.", UITheme.Aether),
-                new KeyBindEntry("F", "Dive / Deslizarse", "Lánzate y deslízate a ras de suelo (aprovecha pendientes cuesta abajo).", UITheme.Gold),
+                new KeyBindEntry("SHIFT", "Esprintar", "Mantén pulsado para correr a máxima velocidad por la arena.", UITheme.Gold),
+                new KeyBindEntry("ESPACIO", "Saltar", "Salta obstáculos, rampas y plataformas del escenario.", UITheme.Aether),
+                new KeyBindEntry("F", "Dive / Deslizarse", "Lánzate y deslízate a ras de suelo para esquivar pintura.", UITheme.Gold),
                 new KeyBindEntry("V", "Cambiar Vista (1.ª / 3.ª)", "Alterna al instante entre cámara en tercera persona y vista FPS.", UITheme.Aether),
-                new KeyBindEntry("E", "Interactuar / Recoger", "Recoge madera, piedra, frutas, setas o bayas cuando aparezca el aviso.", UITheme.Aether),
+                new KeyBindEntry("F10", "Ajustes del HUD", "Abre el panel de mira, escalas, minimapa y visibilidad de paneles.", UITheme.Gold),
                 new KeyBindEntry("H  /  F1", "Manual de Campo", "Abre o cierra esta guía interactiva en cualquier momento.", UITheme.Gold)
             };
 
@@ -215,10 +213,10 @@ namespace Skyfall.UI
             float topSectionHeight = height * 0.54f;
             KeyBindEntry[] binds =
             {
-                new KeyBindEntry("CLIC IZQ.", "Disparar Marcadora", "Pulsa o mantén para lanzar bolas de pintura con gravedad real.", new Color(0.96f, 0.22f, 0.52f)),
+                new KeyBindEntry("CLIC IZQ.", "Disparar Marcadora", "Pulsa o mantén para lanzar bolas de pintura con gravedad real.", UITheme.Pink),
                 new KeyBindEntry("CLIC DER.", "Apuntar al Hombro", "Acerca el zoom, alinea al personaje y reduce la dispersión.", UITheme.Aether),
-                new KeyBindEntry("G  /  Q", "Granada de Pintura", "Lanza una bomba que rebota y estalla en metralla y manchas en área.", new Color(1.00f, 0.58f, 0.12f)),
-                new KeyBindEntry("R  /  C", "Recargar y Color", "Pulsa R para recargar el hopper (40) y C para alternar entre 6 colores.", new Color(0.55f, 0.96f, 0.16f))
+                new KeyBindEntry("G  /  Q", "Granada de Pintura", "Lanza una bomba que rebota y estalla en metralla y manchas en área.", UITheme.Warning),
+                new KeyBindEntry("R  /  C", "Recargar y Color", "Pulsa R para recargar el hopper (40) y C para alternar entre 6 colores.", UITheme.Shield)
             };
 
             BuildKeyBindGrid(page, binds, width, topSectionHeight);
@@ -229,44 +227,13 @@ namespace Skyfall.UI
             {
                 new GuideCardSpec("POWER-UPS ROYALE", "Turbo, Ráfaga y Escudo",
                     "Recoge los nodos brillantes de la arena: Turbo (+45% velocidad), Ráfaga (cadencia doble y pintura infinita), Pack de Granadas y Escudo (+40).",
-                    new Color(0.96f, 0.22f, 0.52f)),
+                    UITheme.Pink),
                 new GuideCardSpec("ARENA INTERACTIVA", "Trampolines y Trampas",
                     "Salta sobre los Trampolines Cian para impulsarte por encima de los búnkeres y dispara a los Barriles Naranjas para provocar explosiones de pintura.",
                     UITheme.Gold)
             };
 
             BuildCardsRow(page, tips, 0f, cardsTop, width, cardsHeight);
-            return page.gameObject;
-        }
-
-        private static GameObject BuildSurvivalPage(RectTransform parent, float x, float y, float width, float height)
-        {
-            RectTransform page = NewPage("Page_Survival", parent, x, y, width, height);
-
-            float topSectionHeight = height * 0.44f;
-            KeyBindEntry[] binds =
-            {
-                new KeyBindEntry("1 - 5", "Barra Rápida (Hotbar)", "Consume al instante comida o medicina guardada en las ranuras 1 a 5.", UITheme.Gold),
-                new KeyBindEntry("TAB", "Abrir Mochila", "Muestra las 20 ranuras de inventario y el detalle de tus provisiones.", UITheme.Aether),
-                new KeyBindEntry("E", "Recolectar Nodos", "Acércate a recursos del suelo para guardarlos; reaparecen con el tiempo.", UITheme.Aether),
-                new KeyBindEntry("ESC", "Pausa y Guardado", "Pausa la partida en solitario, guarda manualmente o abre este manual.", UITheme.Gold)
-            };
-
-            BuildKeyBindGrid(page, binds, width, topSectionHeight);
-
-            float cardsTop = topSectionHeight + 12f;
-            float cardsHeight = height - cardsTop;
-            GuideCardSpec[] cards =
-            {
-                new GuideCardSpec("VITALES", "Salud, Hambre y Sed",
-                    "El hambre y la sed bajan cada minuto. Si cualquiera llega a 0, empezarás a perder Salud por agotamiento. Come manzanas/setas y bayas de rocío.",
-                    new Color(0.90f, 0.42f, 0.42f)),
-                new GuideCardSpec("REFUGIO", "Materiales y Guardado",
-                    "Reúne 5 de Madera y 3 de Piedra para completar el primer objetivo del refugio. El juego autoguarda cada 30 s en modo individual.",
-                    UITheme.Aether)
-            };
-
-            BuildCardsRow(page, cards, 0f, cardsTop, width, cardsHeight);
             return page.gameObject;
         }
 
@@ -288,10 +255,10 @@ namespace Skyfall.UI
             {
                 new GuideCardSpec("DUELO PAINTBALL", "Combate y Puntuación",
                     "Cada jugador dispara pintura del color propio de su personaje. Al vaciar la salud del rival con bolas de pintura sumas +1 punto en el Marcador.",
-                    new Color(0.96f, 0.22f, 0.52f)),
+                    UITheme.Pink),
                 new GuideCardSpec("TIEMPO REAL", "Reglas en Sala Online",
-                    "En salas cooperativas el mundo no se detiene al abrir la mochila o el menú (Esc). Los recursos recogidos se sincronizan entre ambos jugadores.",
-                    new Color(0.55f, 0.96f, 0.16f))
+                    "La partida no se detiene al abrir los ajustes del HUD (F10). El marcador y las bajas se comparten en tiempo real entre ambos jugadores.",
+                    UITheme.Shield)
             };
 
             float rowGap = 14f;

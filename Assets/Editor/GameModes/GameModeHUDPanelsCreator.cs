@@ -12,18 +12,9 @@ namespace Skyfall.Editor.GameModes
         public static void CreateCTFPanel()
         {
             GameObject panel = new GameObject("CTFPanel");
-            var canvas = panel.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 10;
-            panel.AddComponent<GraphicRaycaster>();
+            var rt = panel.AddComponent<RectTransform>();
             
-            // Add CanvasScaler for responsive UI
-            var scaler = panel.AddComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
-            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
-            
-            var rt = panel.GetComponent<RectTransform>();
+            // Configuración responsiva: anclado arriba-centro, se adapta al Canvas principal
             rt.anchorMin = new Vector2(0.5f, 1f);
             rt.anchorMax = new Vector2(0.5f, 1f);
             rt.pivot = new Vector2(0.5f, 1f);
@@ -70,18 +61,9 @@ namespace Skyfall.Editor.GameModes
         public static void CreateDominationPanel()
         {
             GameObject panel = new GameObject("DominationPanel");
-            var canvas = panel.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 10;
-            panel.AddComponent<GraphicRaycaster>();
+            var rt = panel.AddComponent<RectTransform>();
             
-            // Add CanvasScaler for responsive UI
-            var scaler = panel.AddComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
-            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
-            
-            var rt = panel.GetComponent<RectTransform>();
+            // Configuración responsiva: anclado arriba-centro
             rt.anchorMin = new Vector2(0.5f, 1f);
             rt.anchorMax = new Vector2(0.5f, 1f);
             rt.pivot = new Vector2(0.5f, 1f);
@@ -126,18 +108,9 @@ namespace Skyfall.Editor.GameModes
         public static void CreateLastSurvivorPanel()
         {
             GameObject panel = new GameObject("LastSurvivorPanel");
-            var canvas = panel.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 10;
-            panel.AddComponent<GraphicRaycaster>();
+            var rt = panel.AddComponent<RectTransform>();
             
-            // Add CanvasScaler for responsive UI
-            var scaler = panel.AddComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
-            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
-            
-            var rt = panel.GetComponent<RectTransform>();
+            // Configuración responsiva: anclado arriba-derecha
             rt.anchorMin = new Vector2(1f, 1f);
             rt.anchorMax = new Vector2(1f, 1f);
             rt.pivot = new Vector2(1f, 1f);

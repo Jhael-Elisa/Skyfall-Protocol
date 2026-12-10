@@ -36,21 +36,28 @@ namespace Skyfall.Editor.GameModes
 
             EditorGUILayout.Space();
 
-            if (GUILayout.Button("3. Create GameModeHUDAdapter Prefab", GUILayout.Height(40)))
+            if (GUILayout.Button("3. Create HUD Panels (CTF, Domination, LastSurvivor)", GUILayout.Height(40)))
+            {
+                CreateHUDPanels();
+            }
+
+            EditorGUILayout.Space();
+
+            if (GUILayout.Button("4. Create GameModeHUDAdapter Prefab (with panels connected)", GUILayout.Height(40)))
             {
                 CreateHUDAdapterPrefab();
             }
 
             EditorGUILayout.Space();
 
-            if (GUILayout.Button("4. Create GameModeSelectionUI Prefab", GUILayout.Height(40)))
+            if (GUILayout.Button("5. Create GameModeSelectionUI Prefab", GUILayout.Height(40)))
             {
                 CreateSelectionUIPrefab();
             }
 
             EditorGUILayout.Space();
 
-            if (GUILayout.Button("5. Full Setup (All Steps)", GUILayout.Height(50)))
+            if (GUILayout.Button("6. Full Setup (All Steps)", GUILayout.Height(50)))
             {
                 FullSetup();
             }
@@ -263,10 +270,39 @@ namespace Skyfall.Editor.GameModes
             }
         }
 
+        private static void CreateHUDPanels()
+        {
+            GameModeHUDPanelsCreator.CreateCTFPanel();
+            GameModeHUDPanelsCreator.CreateDominationPanel();
+            GameModeHUDPanelsCreator.CreateLastSurvivorPanel();
+            Debug.Log("All HUD panels created!");
+        }
+
         private static void CreateHUDAdapterPrefab()
         {
             GameObject adapter = new GameObject("GameModeHUDAdapter");
             var component = adapter.AddComponent<GameModeHUDAdapter>();
+            
+            // Load and assign panel prefabs
+            var ctfPanel = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/01_Prefabs/UI/HUD/PF_CTFPanel.prefab");
+            var dominationPanel = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/01_Prefabs/UI/HUD/PF_DominationPanel.prefab");
+            var lastSurvivorPanel = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/01_Prefabs/UI/HUD/PF_LastSurvivorPanel.prefab");
+
+            if (ctfPanel != null)
+            {
+                var field = typeof(GameModeHUDAdapter).GetField("_ctfPanel", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                field?.SetValue(component, ctfPanel);
+            }
+            if (dominationPanel != null)
+            {
+                var field = typeof(GameModeHUDAdapter).GetField("_dominationPanel", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                field?.SetValue(component, dominationPanel);
+            }
+            if (lastSurvivorPanel != null)
+            {
+                var field = typeof(GameModeHUDAdapter).GetField("_lastSurvivorPanel", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                field?.SetValue(component, lastSurvivorPanel);
+            }
             
             string prefabPath = "Assets/01_Prefabs/UI/GameModeHUDAdapter.prefab";
             if (!AssetDatabase.IsValidFolder("Assets/01_Prefabs")) AssetDatabase.CreateFolder("Assets", "01_Prefabs");
@@ -297,6 +333,7 @@ namespace Skyfall.Editor.GameModes
         {
             CreateGameModeConfigs();
             AddSpawnPointsToScenes();
+            CreateHUDPanels();
             CreateHUDAdapterPrefab();
             CreateSelectionUIPrefab();
             Debug.Log("Full setup complete!");

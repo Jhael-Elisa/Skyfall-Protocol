@@ -1,6 +1,5 @@
 using System.Collections;
 using Skyfall.Core;
-using Skyfall.Survival;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -11,8 +10,8 @@ using UnityEngine.UI;
 namespace Skyfall.UI
 {
     /// <summary>
-    /// Lógica del menú principal: navegación entre paneles, ajustes persistentes y arranque
-    /// de la expedición. Depende de <see cref="MainMenuView"/> como contrato visual.
+    /// Logica del menu principal: navegacion entre paneles, ajustes persistentes y arranque
+    /// de la partida de Paintball Royale. Depende de <see cref="MainMenuView"/> como contrato visual.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class MainMenuController : MonoBehaviour
@@ -26,7 +25,7 @@ namespace Skyfall.UI
             Coop
         }
 
-        [SerializeField] private string gameplaySceneName = "Valle del Refugio";
+        [SerializeField] private string gameplaySceneName = "Tutorial de Paintball";
         [SerializeField] private string tutorialSceneName = "Tutorial de Paintball";
         [SerializeField] private float fadeDuration = 0.22f;
 
@@ -54,8 +53,7 @@ namespace Skyfall.UI
             RefreshRoom();
             SyncSettings();
 
-            view.SetVersion("v" + Application.version + "  ·  MVP EXPO");
-            view.SetContinueAvailable(GameSettings.HasSave && SaveSystem.Exists);
+            view.SetVersion("v" + Application.version + "  ·  PAINTBALL ROYALE");
             UpdateMainStatus();
             ApplySavedScale();
         }
@@ -77,14 +75,12 @@ namespace Skyfall.UI
         private IEnumerator SelectFirstButton()
         {
             yield return null;
-            Button first = GameSettings.HasSave && SaveSystem.Exists ? view.ContinueButton : view.NewGameButton;
-            EventSystem.current.SetSelectedGameObject(first.gameObject);
+            EventSystem.current.SetSelectedGameObject(view.NewGameButton.gameObject);
         }
 
         private void WireActions()
         {
-            view.ContinueButton.onClick.AddListener(ContinueExpedition);
-            view.NewGameButton.onClick.AddListener(NewExpedition);
+            view.NewGameButton.onClick.AddListener(StartMatch);
             view.CoopButton.onClick.AddListener(() => OpenPanel(Panel.Coop));
             view.ManualButton.onClick.AddListener(() => OpenPanel(Panel.Manual));
             view.SettingsButton.onClick.AddListener(() => OpenPanel(Panel.Settings));
@@ -166,34 +162,14 @@ namespace Skyfall.UI
 
         private void UpdateMainStatus()
         {
-            if (GameSettings.HasSave && SaveSystem.Exists)
-                view.SetStatus("EXPEDICIÓN DISPONIBLE", UITheme.Aether);
-            else
-                view.SetStatus("SIN EXPEDICIÓN PREVIA", UITheme.Gold);
+            view.SetStatus("LISTO PARA JUGAR", UITheme.Aether);
         }
 
-        private void NewExpedition()
+        private void StartMatch()
         {
             if (transitioning)
                 return;
 
-            GameSettings.MarkExpeditionStarted();
-            SaveSystem.Delete();
-            StartCoroutine(LoadGameplay());
-        }
-
-        private void ContinueExpedition()
-        {
-            if (transitioning)
-                return;
-
-            if (!GameSettings.HasSave || !SaveSystem.Exists)
-            {
-                view.SetStatus("SIN EXPEDICIÓN GUARDADA", UITheme.Gold);
-                return;
-            }
-
-            GameSettings.RequestContinue();
             StartCoroutine(LoadGameplay());
         }
 
@@ -242,7 +218,7 @@ namespace Skyfall.UI
 
             yield return FadeOverlay(1f, fadeDuration);
 
-            string destination = GameSettings.LoadSaveRequested ? gameplaySceneName : tutorialSceneName;
+            string destination = tutorialSceneName;
             if (!Application.CanStreamedLevelBeLoaded(destination))
             {
                 view.SetStatus("ESCENA DE JUEGO NO DISPONIBLE", UITheme.Gold);
@@ -259,7 +235,6 @@ namespace Skyfall.UI
         {
             foreach (Button button in view.NavigationButtons)
                 button.interactable = interactable;
-            view.SetContinueAvailable(interactable && GameSettings.HasSave && SaveSystem.Exists);
         }
 
         private void OpenPanel(Panel panel)
@@ -278,6 +253,7 @@ namespace Skyfall.UI
             yield return FadeGroup(view.MainGroup, view.MainGroup.alpha, 0f, 0.16f);
             view.MainGroup.blocksRaycasts = false;
             view.MainGroup.interactable = false;
+            if (view.ProfileChip != null) view.ProfileChip.gameObject.SetActive(false);
 
             MenuPanel target = PanelFor(panel);
             target.Group.blocksRaycasts = true;
@@ -336,6 +312,7 @@ namespace Skyfall.UI
             yield return FadeGroup(view.MainGroup, view.MainGroup.alpha, 1f, 0.18f);
             view.MainGroup.blocksRaycasts = true;
             view.MainGroup.interactable = true;
+            if (view.ProfileChip != null) view.ProfileChip.gameObject.SetActive(true);
 
             currentPanel = Panel.Main;
             transitioning = false;
@@ -343,7 +320,7 @@ namespace Skyfall.UI
 
             GameObject selection = lastMainSelection != null
                 ? lastMainSelection
-                : (GameSettings.HasSave ? view.ContinueButton.gameObject : view.NewGameButton.gameObject);
+                : view.NewGameButton.gameObject;
             EventSystem.current.SetSelectedGameObject(selection);
         }
 

@@ -42,7 +42,7 @@ namespace Skyfall.UI
 
             var root = (RectTransform)canvasGo.transform;
             BuildVignette(root);
-            BuildProfileChip(root);
+            view.ProfileChip = BuildProfileChip(root);
             BuildMainPanel(root, view);
             view.Settings = BuildSettings(root);
             view.Manual = BuildManual(root);
@@ -87,22 +87,24 @@ namespace Skyfall.UI
             Stretch(bottom.rectTransform);
         }
 
-        private static void BuildProfileChip(RectTransform root)
+        private static RectTransform BuildProfileChip(RectTransform root)
         {
             var chip = CreateImage(root, "Profile Chip", UITheme.Panel, Color.white);
             chip.type = Image.Type.Sliced;
             AnchorTopRight(chip.rectTransform, SideMargin, 54f, 300f, 64f);
 
-            var dot = CreateImage(chip.rectTransform, "Status Dot", UITheme.Pill, UITheme.Aether);
-            AnchorTopLeft(dot.rectTransform, 22f, 27f, 10f, 10f);
+            var dot = CreateImage(chip.rectTransform, "Status Dot", UITheme.HexPlate, UITheme.Aether);
+            AnchorTopLeft(dot.rectTransform, 20f, 22f, 20f, 20f);
 
-            var title = CreateLabel(chip.rectTransform, "Colonist", "COLONO 01", 15, UITheme.TextPrimary,
+            var title = CreateLabel(chip.rectTransform, "Operator", "OPERADOR 01", 15, UITheme.TextPrimary,
                 TextAnchor.MiddleLeft, FontStyle.Bold);
-            AnchorTopLeft(title.rectTransform, 44f, 12f, 230f, 20f);
+            AnchorTopLeft(title.rectTransform, 48f, 12f, 230f, 20f);
 
-            var resonance = CreateLabel(chip.rectTransform, "Resonance", "RESONANCIA  ·  0%", 12, UITheme.TextMuted,
+            var resonance = CreateLabel(chip.rectTransform, "Loadout", "PINTURA  ·  LISTA", 12, UITheme.TextMuted,
                 TextAnchor.MiddleLeft);
-            AnchorTopLeft(resonance.rectTransform, 44f, 33f, 230f, 18f);
+            AnchorTopLeft(resonance.rectTransform, 48f, 33f, 230f, 18f);
+
+            return chip.rectTransform;
         }
 
         private static void BuildMainPanel(RectTransform root, MainMenuView view)
@@ -127,13 +129,17 @@ namespace Skyfall.UI
             content.sizeDelta = new Vector2(620f, 896f);
             panel.gameObject.AddComponent<PanelFit>().Configure(content, new Vector2(640f, 900f));
 
-            var eyebrow = CreateLabel(content, "Eyebrow", "ATLAS PRIME   //   PROTOCOLO DE SUPERVIVENCIA",
+            // Marca hexagonal de fondo (identidad Paintball Royale)
+            var mark = CreateImage(content, "Hex Mark", UITheme.HexOutline, UITheme.Aether.WithAlpha(0.12f));
+            Place(mark.rectTransform, 438f, 30f, 154f, 154f);
+
+            var eyebrow = CreateLabel(content, "Eyebrow", "SKYFALL PROTOCOL   //   PAINTBALL ROYALE",
                 13, UITheme.TextMuted, TextAnchor.MiddleLeft, FontStyle.Bold);
             Place(eyebrow.rectTransform, 0f, 0f, 600f, 20f);
             eyebrow.color = UITheme.TextMuted;
 
             var accent = CreateImage(content, "Accent", UITheme.White, UITheme.Aether);
-            Place(accent.rectTransform, 0f, 28f, 64f, 2f);
+            Place(accent.rectTransform, 0f, 28f, 64f, 3f);
 
             var title = CreateLabel(content, "Title", "SKYFALL", 88, UITheme.TextPrimary,
                 TextAnchor.UpperLeft, FontStyle.Bold);
@@ -144,7 +150,7 @@ namespace Skyfall.UI
             Place(titleAccent.rectTransform, 0f, 132f, 600f, 96f);
 
             var tagline = CreateLabel(content, "Tagline",
-                "Survival cooperativo de colonización aérea en un planeta roto en miles de islas flotantes.",
+                "Duelo de paintball competitivo en un planeta roto en miles de islas flotantes.",
                 18, UITheme.TextPrimary.WithAlpha(0.8f), TextAnchor.UpperLeft);
             tagline.lineSpacing = 1.15f;
             Place(tagline.rectTransform, 0f, 252f, 540f, 64f);
@@ -152,24 +158,23 @@ namespace Skyfall.UI
             var divider = CreateImage(content, "Divider", UITheme.White, UITheme.Line);
             Place(divider.rectTransform, 0f, 332f, 540f, 1f);
 
-            view.ContinueButton = MenuButton(content, "01", "CONTINUAR", 352f);
-            view.NewGameButton = MenuButton(content, "02", "NUEVA EXPEDICIÓN", 414f);
-            view.CoopButton = MenuButton(content, "03", "COOPERATIVO", 476f);
-            view.ManualButton = MenuButton(content, "04", "MANUAL", 538f);
-            view.SettingsButton = MenuButton(content, "05", "AJUSTES", 600f);
-            view.CreditsButton = MenuButton(content, "06", "CRÉDITOS", 662f);
-            view.QuitButton = MenuButton(content, "07", "SALIR", 724f);
+            view.NewGameButton = MenuButton(content, "01", "JUGAR", 352f);
+            view.CoopButton = MenuButton(content, "02", "COOPERATIVO", 414f);
+            view.ManualButton = MenuButton(content, "03", "MANUAL", 476f);
+            view.SettingsButton = MenuButton(content, "04", "AJUSTES", 538f);
+            view.CreditsButton = MenuButton(content, "05", "CRÉDITOS", 600f);
+            view.QuitButton = MenuButton(content, "06", "SALIR", 662f);
             view.NavigationButtons = new[]
             {
-                view.ContinueButton, view.NewGameButton, view.CoopButton,
+                view.NewGameButton, view.CoopButton,
                 view.ManualButton, view.SettingsButton, view.CreditsButton, view.QuitButton
             };
 
-            view.StatusText = CreateLabel(content, "Status", "SIN EXPEDICIÓN PREVIA", 13, UITheme.Gold,
+            view.StatusText = CreateLabel(content, "Status", "SIN PARTIDA PREVIA", 13, UITheme.Gold,
                 TextAnchor.MiddleLeft);
             Place(view.StatusText.rectTransform, 0f, 818f, 540f, 20f);
 
-            view.VersionText = CreateLabel(content, "Version", "v0.1.0  ·  MVP EXPO", 12, UITheme.TextMuted,
+            view.VersionText = CreateLabel(content, "Version", "v0.1.0  ·  PAINTBALL ROYALE", 12, UITheme.TextMuted,
                 TextAnchor.MiddleLeft);
             Place(view.VersionText.rectTransform, 0f, 844f, 540f, 18f);
 
@@ -180,7 +185,7 @@ namespace Skyfall.UI
 
         private static SettingsControls BuildSettings(RectTransform root)
         {
-            var panel = SecondaryPanel(root, "Settings Panel", "AJUSTES", "PREFERENCIAS DE EXPEDICIÓN",
+            var panel = SecondaryPanel(root, "Settings Panel", "AJUSTES", "PREFERENCIAS DEL JUEGO",
                 out RectTransform content);
             var controls = new SettingsControls { Panel = panel };
 
@@ -221,7 +226,7 @@ namespace Skyfall.UI
         private static MenuPanel BuildManual(RectTransform root)
         {
             var panel = SecondaryPanel(root, "Manual Panel", "MANUAL DE CAMPO",
-                "CONTROLES · PAINTBALL · SUPERVIVENCIA · SALAS ONLINE", out RectTransform content, 960f);
+                "CONTROLES · PAINTBALL · SALAS ONLINE", out RectTransform content, 960f);
 
             var container = CreateRect(content, "ManualBody");
             Place(container, 0f, 108f, 868f, 590f);
@@ -315,6 +320,10 @@ namespace Skyfall.UI
             content.sizeDelta = new Vector2(contentWidth, 700f);
             panel.gameObject.AddComponent<PanelFit>().Configure(content, new Vector2(panelWidth, 778f));
 
+            // Hexagono tenue de identidad en la esquina superior derecha del panel
+            var mark = CreateImage(content, "Panel Mark", UITheme.HexOutline, UITheme.Aether.WithAlpha(0.09f));
+            Place(mark.rectTransform, contentWidth - 152f, 2f, 118f, 118f);
+
             var header = CreateLabel(content, "Title", title, 32, UITheme.TextPrimary, TextAnchor.UpperLeft,
                 FontStyle.Bold);
             Place(header.rectTransform, 0f, 0f, contentWidth - 168f, 44f);
@@ -353,15 +362,18 @@ namespace Skyfall.UI
             button.navigation = new Navigation { mode = Navigation.Mode.Automatic };
 
             var accent = CreateImage(rt, "Accent", UITheme.White, UITheme.Aether);
-            Place(accent.rectTransform, 0f, 15f, 3f, 26f);
+            Place(accent.rectTransform, 0f, 13f, 4f, 30f);
 
-            var indexLabel = CreateLabel(rt, "Index", index, 11, UITheme.TextMuted, TextAnchor.MiddleLeft,
+            var indexPlate = CreateImage(rt, "Index Plate", UITheme.HexOutline, UITheme.Aether.WithAlpha(0.55f));
+            Place(indexPlate.rectTransform, 14f, 13f, 30f, 30f);
+
+            var indexLabel = CreateLabel(rt, "Index", index, 12, UITheme.Aether, TextAnchor.MiddleCenter,
                 FontStyle.Bold);
-            Place(indexLabel.rectTransform, 20f, 0f, 26f, 56f);
+            Place(indexLabel.rectTransform, 14f, 13f, 30f, 30f);
 
             var text = CreateLabel(rt, "Label", label, 19, UITheme.TextPrimary, TextAnchor.MiddleLeft,
                 FontStyle.Bold);
-            Place(text.rectTransform, 52f, 0f, 420f, 56f);
+            Place(text.rectTransform, 58f, 0f, 420f, 56f);
 
             var chevron = CreateLabel(rt, "Chevron", ">", 16, UITheme.AetherDim, TextAnchor.MiddleRight,
                 FontStyle.Bold);
@@ -492,10 +504,10 @@ namespace Skyfall.UI
             return new ColorBlock
             {
                 normalColor = Color.white,
-                highlightedColor = new Color(0.80f, 1f, 1f, 1f),
-                pressedColor = new Color(0.55f, 0.86f, 0.86f, 1f),
-                selectedColor = new Color(0.72f, 0.98f, 0.98f, 1f),
-                disabledColor = new Color(1f, 1f, 1f, 0.32f),
+                highlightedColor = new Color(1.18f, 1.18f, 1.18f, 1f),
+                pressedColor = new Color(0.72f, 0.72f, 0.72f, 1f),
+                selectedColor = new Color(1.08f, 1.08f, 1.08f, 1f),
+                disabledColor = new Color(1f, 1f, 1f, 0.30f),
                 colorMultiplier = 1f,
                 fadeDuration = 0.08f
             };

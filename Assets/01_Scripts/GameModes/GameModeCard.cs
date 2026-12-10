@@ -46,7 +46,6 @@ namespace Skyfall.GameModes
                 GameModeType.TeamDeathmatch => $"{config.ScoreLimit} ELIMINACIONES",
                 GameModeType.CaptureTheFlag => $"{config.CapturesToWin} CAPTURAS",
                 GameModeType.Domination => $"{config.ScoreLimit} PUNTOS",
-                GameModeType.LastSurvivor => "SUPERVIVENCIA",
                 _ => ""
             };
             _objective.text = objective;
@@ -56,7 +55,6 @@ namespace Skyfall.GameModes
                 GameModeType.TeamDeathmatch => PaintballPalette.TeamRed,
                 GameModeType.CaptureTheFlag => PaintballPalette.Warning,
                 GameModeType.Domination => PaintballPalette.TeamBlue,
-                GameModeType.LastSurvivor => PaintballPalette.Garnet,
                 _ => PaintballPalette.Cyan
             };
             

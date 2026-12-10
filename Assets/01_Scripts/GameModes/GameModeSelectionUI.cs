@@ -82,8 +82,7 @@ namespace Skyfall.GameModes
             {
                 GameModeType.TeamDeathmatch,
                 GameModeType.CaptureTheFlag,
-                GameModeType.Domination,
-                GameModeType.LastSurvivor
+                GameModeType.Domination
             };
 
             _cards = new GameModeCard[modes.Length];
@@ -140,7 +139,6 @@ namespace Skyfall.GameModes
                 GameModeType.TeamDeathmatch => $"ALCANZAR {_currentConfig.ScoreLimit} ELIMINACIONES",
                 GameModeType.CaptureTheFlag => $"CAPTURAR {_currentConfig.CapturesToWin} BANDERAS",
                 GameModeType.Domination => $"ALCANZAR {_currentConfig.ScoreLimit} PUNTOS DE CONTROL",
-                GameModeType.LastSurvivor => $"SER EL ÚLTIMO SUPERVIVIENTE",
                 _ => ""
             };
             if (_selectedModeObjective != null) _selectedModeObjective.text = objective;

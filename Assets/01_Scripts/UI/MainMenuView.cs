@@ -50,7 +50,7 @@ namespace Skyfall.UI
         public CanvasScaler Scaler;
         public CanvasGroup MainGroup;
         public RectTransform MainPanel;
-        public Button ContinueButton;
+        public RectTransform ProfileChip;
         public Button NewGameButton;
         public Button CoopButton;
         public Button ManualButton;
@@ -65,11 +65,6 @@ namespace Skyfall.UI
         public MenuPanel Credits;
         public MenuPanel Coop;
         public CanvasGroup FadeOverlay;
-
-        public void SetContinueAvailable(bool available)
-        {
-            ContinueButton.interactable = available;
-        }
 
         public void SetStatus(string message, Color color)
         {
