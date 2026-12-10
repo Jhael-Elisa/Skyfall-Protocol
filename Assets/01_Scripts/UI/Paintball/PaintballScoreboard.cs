@@ -126,6 +126,22 @@ namespace Skyfall.UI.PaintballHUD
             if (Root != null) Root.gameObject.SetActive(visible);
         }
 
+        /// <summary>
+        /// Muestra el scoreboard.
+        /// </summary>
+        public void Show()
+        {
+            SetVisible(true);
+        }
+
+        /// <summary>
+        /// Oculta el scoreboard.
+        /// </summary>
+        public void Hide()
+        {
+            SetVisible(false);
+        }
+
         private void Update()
         {
             if (_hud == null) return;
@@ -229,7 +245,7 @@ namespace Skyfall.UI.PaintballHUD
                 case PaintballMatchPhase.Offline:
                     _clock.text = "--:--";
                     _clock.color = PaintballPalette.TextMuted;
-                    _phase.text = "MODO PR�CTICA � [ENTER] SALIR";
+                    _phase.text = "MODO PR�CTICA  [ENTER] SALIR";
                     break;
                 case PaintballMatchPhase.Waiting:
                     _clock.text = PaintballUI.FormatClock(PaintballMatchRules.MatchSeconds);

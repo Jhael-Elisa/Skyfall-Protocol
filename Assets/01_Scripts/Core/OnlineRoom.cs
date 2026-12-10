@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Text;
 using System.Threading.Tasks;
 using Unity.Netcode;
@@ -168,3 +168,4 @@ namespace Skyfall.Core
         private void OnDestroy() { if (Instance == this) { Cleanup(); Instance = null; } }
     }
 }
+

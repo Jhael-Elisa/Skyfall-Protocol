@@ -1,0 +1,99 @@
+using Skyfall.Player.Movement;
+using UnityEngine;
+
+namespace Skyfall.Player.Animation
+{
+    /// <summary>
+    /// Durante el estado "Running Slide" el clip de Mixamo deja el cuerpo flotando respecto al
+    /// origen del personaje, porque la pose está pensada para avanzar en el sitio y no toca el
+    /// suelo. Este componente mide en cada frame el punto más bajo del esqueleto y lo lleva al
+    /// terreno real (raycast / Terrain), de modo que la cadera, la rodilla o el pie que apoyan en
+    /// el clip quedan exactamente sobre el suelo, incluso en pendientes.
+    /// El ajuste se hace sobre el transform visual del modelo, así mueve la malla sin alterar el
+    /// CharacterController que controla las colisiones.
+    /// </summary>
+    [RequireComponent(typeof(Animator))]
+    public sealed class PlayerSlideGrounding : MonoBehaviour
+    {
+        private readonly struct ContactBone
+        {
+            public readonly HumanBodyBones Bone;
+            public readonly float Radius;
+
+            public ContactBone(HumanBodyBones bone, float radius)
+            {
+                Bone = bone;
+                Radius = radius;
+            }
+        }
+
+        // Radio aproximado del volumen del cuerpo en cada hueso (metros). Con ellos se estima el
+        // punto visible más bajo de la pose, no sílo el centro del hueso.
+        private static readonly ContactBone[] ContactBones =
+        {
+            new ContactBone(HumanBodyBones.Hips, 0.16f),
+            new ContactBone(HumanBodyBones.Spine, 0.13f),
+            new ContactBone(HumanBodyBones.Chest, 0.13f),
+            new ContactBone(HumanBodyBones.Head, 0.11f),
+            new ContactBone(HumanBodyBones.LeftUpperLeg, 0.085f),
+            new ContactBone(HumanBodyBones.RightUpperLeg, 0.085f),
+            new ContactBone(HumanBodyBones.LeftLowerLeg, 0.06f),
+            new ContactBone(HumanBodyBones.RightLowerLeg, 0.06f),
+            new ContactBone(HumanBodyBones.LeftFoot, 0.05f),
+            new ContactBone(HumanBodyBones.RightFoot, 0.05f),
+            new ContactBone(HumanBodyBones.LeftToes, 0.035f),
+            new ContactBone(HumanBodyBones.RightToes, 0.035f),
+            new ContactBone(HumanBodyBones.LeftUpperArm, 0.055f),
+            new ContactBone(HumanBodyBones.RightUpperArm, 0.055f),
+            new ContactBone(HumanBodyBones.LeftLowerArm, 0.045f),
+            new ContactBone(HumanBodyBones.RightLowerArm, 0.045f),
+            new ContactBone(HumanBodyBones.LeftHand, 0.035f),
+            new ContactBone(HumanBodyBones.RightHand, 0.035f),
+        };
+
+        private static readonly int SlideState = Animator.StringToHash("Running Slide");
+
+        // Lyra's baked transform clips also work without a Humanoid Avatar.
+        // Entries correspond to ContactBones, excluding IK helper bones.
+        private static readonly string[] LyraBoneNames =
+        {
+            "pelvis", "spine_01", "spine_03", "Head",
+            "thigh_l", "thigh_r", "calf_l", "calf_r",
+            "foot_l", "foot_r", "ball_l", "ball_r",
+            "upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r",
+            "hand_l", "hand_r"
+        };
+
+        [SerializeField] private PlayerMotor motor;
+
+        [Header("Suelo")]
+        [Tooltip("Capas que cuentan como suelo. La capa del propio personaje se excluye automáticamente.")]
+          
+        [Tooltip("Hueco (m) que se deja entre el punto más bajo del cuerpo y el suelo.")]
+        [SerializeField, Range(0f, 0.15f)] private float groundClearance = 0.005f;
+        [Tooltip("Distancia máxima (m) que se puede bajar o subir el cuerpo para encontrar el suelo.")]
+        [SerializeField, Min(0.1f)] private float maxCorrection = 0.9f;
+        [Tooltip("Velocidad de suavizado al bajar el cuerpo hasta el suelo.")]
+        [SerializeField, Min(1f)] private float response = 60f;
+        [Tooltip("Velocidad de suavizado al subir el cuerpo cuando la pose se endereza. " +
+                 "Debe ser más rápida para que los pies no atraviesen el terreno al salir del slide.")]
+        [SerializeField, Min(1f)] private float releaseResponse = 32f;
+        [Tooltip("Capas que cuentan como suelo. La capa del propio personaje se excluye automáticamente.")]
+        [SerializeField] private LayerMask groundMask = -1;
+
+        private Animator _animator;
+        private Transform[] _bones;
+        private int _layers;
+        private float _offset;
+        private float _targetOffset;
+        private Vector3 _visualBaseLocalPosition;
+        private bool _visualBasePositionCaptured;
+        private bool _hasHumanoidAvatar;
+        private bool _avatarWarningLogged;
+
+        private void Awake()
+        {
+            _animator = GetComponent<Animator>();
+            if (motor == null) motor = GetComponentInParent<PlayerMotor>();
+            int ignoreMask = (1 << gameObject.layer) | (motor != null ? (1 << motor.gameObject.layer) : 0);
+            _layers =

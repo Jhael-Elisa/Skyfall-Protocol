@@ -1,4 +1,4 @@
-using Skyfall.Player.Input;
+﻿using Skyfall.Player.Input;
 using UnityEngine;
 
 namespace Skyfall.Player.Movement
@@ -126,6 +126,30 @@ namespace Skyfall.Player.Movement
             _verticalSpeed = _grounded && profile != null ? -profile.groundStickForce : 0f;
             _airTime = 0f;
             _jumpBufferTimer = 0f;
+        }
+
+        /// <summary>Teletransporta al jugador a una posición y rotación específicas, reiniciando el estado de movimiento.</summary>
+        public void Teleport(Vector3 position, Quaternion rotation)
+        {
+            if (_controller == null) _controller = GetComponent<CharacterController>();
+            bool wasEnabled = _controller != null && _controller.enabled;
+            if (wasEnabled) _controller.enabled = false;
+            transform.position = position;
+            transform.rotation = rotation;
+            if (wasEnabled) _controller.enabled = true;
+
+            _planarVelocity = Vector3.zero;
+            _verticalSpeed = 0f;
+            _airTime = 0f;
+            _jumpBufferTimer = 0f;
+            _slideTimeRemaining = 0f;
+            _diveTimeRemaining = 0f;
+            _launchAirMomentumTimer = 0f;
+            _externalVerticalLaunch = 0f;
+            _externalPlanarImpulse = Vector3.zero;
+            _grounded = false;
+            _onSteepSlope = false;
+            _groundNormal = Vector3.up;
         }
 
         private void Awake()
